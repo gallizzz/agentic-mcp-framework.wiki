@@ -4,25 +4,10 @@
 * Python: Python 3.10+ (con pacchetto di sistema python3-venv).
 * Node.js: Node.js v18+ e tool npx installati sull'host.
 
-## Avvio di AsmetaS-web-service
-Il backend Spring Boot gestisce l'esecuzione e il ciclo di vita delle istanze ASM, esponendo le API REST per start, step e stop.
+## Setup e Avvio di AsmetaS-web-service
 
-```cd ~/Documenti/Progetti
-git clone https://github.com/foselab/AsmetaS-web-service.git
-cd AsmetaS-web-service
+Seguire la guida nel [README.md](https://github.com/foselab/AsmetaS-web-service/blob/main/README.md) del progetto Asmetas-web-service
 
-# Creazione e attivazione del virtual environment dedicato
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Aggiornamento pip e installazione librerie
-pip install --upgrade pip
-pip install -r requirements.txt
-
-# Avvio server
-cd "asmeta server"
-python asmeta_runtime_server.py
-```
 ## Implementazione del Server MCP (agentic-mcp-framework)
 
 Il server MCP fa da intermediario tra il protocollo JSON-RPC dell'architettura ad agenti e il backend REST di AsmetaS.
