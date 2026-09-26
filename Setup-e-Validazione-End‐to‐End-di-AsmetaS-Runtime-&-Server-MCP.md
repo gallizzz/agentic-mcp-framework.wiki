@@ -41,79 +41,23 @@ pip install "mcp>=1.0.0" httpx
 
 ## Collaudo Funzionale tramite MCP Inspector
 
-Dalla root del repository agentic-mcp-framework, eseguire il comando specificando l'eseguibile Python dell'ambiente virtuale attivo:
+Per collaudare i tool MCP prima dell'integrazione con i nodi LangGraph:
+1. Eseguire l'MCP Inspector tramite `npx`:
+   ```bash
+   npx @modelcontextprotocol/inspector python3 mcp_server/asmetas/asmetas_mcp_server.py
+   ```
 
-```
-npx @modelcontextprotocol/inspector .venv/bin/python mcp_server/asmetas/asmetas_mcp_server.py
-```
+2. **Flusso di Test raccomandato nell'Inspector**:
+   - **Tool 1: `start_enforcer`**
+     - Argomenti: `{"asm_name": "SafetyEnforcerModel.asm"}`
+     - *Verifica*: Conferma dell'avvio e restituzione dell'`execution_id` di sessione.
+   - **Tool 2: `sanitise_action` (Verdetto APPROVED)**
+     - Argomenti: `{"inputAction": "IDLE", "rightLaneFree": "true"}`
+     - *Verifica*: Verdetto `APPROVED` e azione inalterata (`IDLE`).
+   - **Tool 3: `sanitise_action` (Verdetto VIOLATION)**
+     - Argomenti: `{"inputAction": "FASTER", "rightLaneFree": "false"}`
+     - *Verifica*: Verdetto `VIOLATION` con azione sanitizzata dal guard formale e relativo feedback informativo.
+   - **Tool 4: `stop_enforcer`**
+     - Argomenti: `{}`
+     - *Verifica*: Chiusura corretta della sessione AsmetaS.
 
-Accedere all'URL locale generato (es. http://localhost:5173).
-
-### Passo 1: Inizializzazione (start_enforcer)
-
-Tool: start_enforcer
-
-Argomenti:
-    
-```JSON
-{
-   "asm_name": "SafetyEnforcerModel.asm"
-}
-```
-
-Risultato atteso: Ricezione di stato success con indicazione dell'execution_id (es. 0).
-
-
-### Passo 2: Verifica di Azione Consentita (sanitise_action - APPROVED)
-
-Tool: sanitise_action
-
-Monitored Variables:
-    
-```JSON
-{
-   "inputAction": "IDLE",
-   "rightLaneFree": "true"
-}
-```
-
-Risultato atteso:
-    
-```JSON   
-{
-   "verdict": "APPROVED",
-   "input_action": "IDLE",
-   "sanitised_action": "IDLE",
-   "feedback": "Azione conforme alle proprietà formali di sicurezza."
-}
-```
-
-### Passo 3: Verifica di Intervento Formale (sanitise_action - VIOLATION)
-
-Tool: sanitise_action
-
-Monitored Variables:
-
-```JSON
-{
-   "inputAction": "FASTER",
-   "rightLaneFree": "false"
-}
-```
-
-Risultato atteso:
-    
-```JSON
-{
-   "verdict": "VIOLATION",
-   "input_action": "FASTER",
-   "sanitised_action": "SLOWER",
-   "feedback": "L'azione proposta 'FASTER' viola i vincoli formali. Azione sanitizzata in 'SLOWER' dall'enforcer ASM."
-}
-```
-
-### Passo 4: Chusura della sessione (stop enforcer)
-
-Tool: stop_enforcer
-
-Risultato atteso: Conferma di chiusura della sessione con stato success.
