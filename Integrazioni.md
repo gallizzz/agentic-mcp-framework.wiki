@@ -1,5 +1,3 @@
-# Integrazioni
-
 Il framework si connette ai server basati su Model Context Protocol (MCP) per esporre tool all'agente. Di seguito sono elencate le integrazioni attualmente disponibili:
 
 ### 1. Echo MCP Server
