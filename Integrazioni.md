@@ -32,4 +32,4 @@ Espone i seguenti tool:
 * `sanitise_action`: Invia le variabili monitorate e l'azione candidata al simulatore formale, restituendo il verdetto di approvazione (`APPROVED`) oppure l'azione corretta/sanitizzata (`VIOLATION`) in caso di violazione delle proprietà di sicurezza.
 * `stop_enforcer`: Arresta la sessione attiva di simulazione liberando le risorse allocate sul server.
 
-Setup: https://github.com/gallizzz/agentic-mcp-framework/wiki/Setup-e-Validazione-End%E2%80%90to%E2%80%90End-di-AsmetaS-Runtime-&-Server-MCP
+Setup: [Setup e Validazione End‐to‐End di AsmetaS Runtime & Server MCP](https://github.com/gallizzz/agentic-mcp-framework/wiki/Setup-e-Validazione-End%E2%80%90to%E2%80%90End-di-AsmetaS-Runtime-&-Server-MCP)
