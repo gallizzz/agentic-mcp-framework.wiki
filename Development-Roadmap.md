@@ -1,14 +1,15 @@
 # Roadmap di Sviluppo
 
-Di seguito è riportato il piano di sviluppo del framework, con il tracciamento delle fasi completate e degli obiettivi futuri:
+Piano di sviluppo del framework con il tracciamento delle fasi completate e degli obiettivi futuri:
 
-- [x] **Setup Architetturale:** Configurazione dell'ambiente Docker e definizione dell'architettura di base del progetto.
-- [x] **Toy Example (Echo):** Comunicazione iniziale tra agente e server MCP locale tramite un semplice script di "echo".
-- [x] **Petstore API Wrapper:** Sviluppo di un server MCP dedicato che incapsula le API REST di `petstore.swagger.io`.
-- [x] **CLI Interattiva:** Agente da riga di comando per gestire richieste dinamiche dell'utente con formattazione pulita degli output.
-- [x] **ASM Wrapper (AsmetaS Formal Guard):** Sviluppo e collaudo del server MCP per incapsulare le API REST di `AsmetaS-web-service` (`start_enforcer`, `sanitise_action`, `stop_enforcer`).
-- [ ] **Integrazione LangGraph (Formal Gate):** Inserimento del server MCP di AsmetaS nel grafo agentico come nodo deterministico di guardia e sanitizzazione delle azioni.
-
-`Planner (LLM) ---> Formal Gate (Asmetas) ---> Environment (Action)`
-
-- [ ] **Showcase Neuro-simbolico:** Test e benchmark completi sull'interazione end-to-end tra LLM e simulatore formale ASM su scenari critici.
+- [x] **Setup Architetturale:** Configurazione dell'ambiente Docker e containerizzazione del progetto.
+- [x] **Toy Example (Echo & Petstore):** Test iniziale del protocollo MCP per la connessione di tool esterni su standard I/O.
+- [x] **CLI Interattiva & UI Formatter:** Terminale interattivo con formattazione Rich pulita, disaccoppiata in `cli_formatter.py`.
+- [x] **Server MCP AsmetaS:** Server `FastMCP` per il microservizio Java Spring Boot di AsmetaS con ciclo di vita completo (`list_models`, `upload_model`, `upload_library`, `start_enforcer`, `sanitise_action`, `stop_enforcer`).
+- [x] **Server MCP Veicolo:** Simulatore cinematico dell'ambiente con supporto a comandi discreti e delta numerici di velocità (`speed_delta`).
+- [x] **Integrazione LangGraph (Formal Gate):** Grafo con nodi atomici (`PlannerNode`, `FormalGateNode`, `EnvironmentNode`) e routing condizionale.
+- [x] **Agnosticità del Formal Gate:** Rimozione di qualsiasi logica hardcoded di dominio o dipendenza da filesystem; normalizzazione dinamica snake/camel-case.
+- [x] **Federazione A2A (Agent Card):** Validazione contrattuale runtime Pydantic (`SanitiseContractResult`), dynamic discovery e skill handshake.
+- [x] **Showcase Neuro-simbolico:** Test e validazione end-to-end con scenari di verifica formale e formal shielding in tempo reale.
+- [ ] **Estensione Multi-Dominio:** Integrazione del modello definitivo.
+- [ ] **Web UI / Dashboard:** Interfaccia grafica opzionale (es. Streamlit o FastAPI WebSockets) affiancata alla CLI terminale.
