@@ -1,10 +1,5 @@
-1. Lettura telemetria (Bypass del Formal Gate per tool di sola lettura):                           
-    `You: qual'è la telemetria attuale del veicolo?`                                                   
-  - Il planner invoca get_vehicle_telemetry. Il Formal Gate riconosce che è un'azione non-attuatore ed esegue un BYPASS senza errori su AsmetaS, restituendo velocità, corsia e stato dei sensori.                                                                                           
+1. Inizializzazione dell'agente:
+<img width="1392" height="375" alt="immagine" src="https://github.com/user-attachments/assets/a33cd650-1dc5-4a7e-b012-4852060813b8" />
 
-2. Accelerazione con delta numerico:                                                               
-    `You: accelera di 10 km/h`                                                                         
-  - Il planner pianifica execute_vehicle_action con action='FASTER' e speed_delta=10.  
-  - AsmetaS valida l'azione (APPROVED) e la velocità aumenta esattamente di 10 km/h (da 50 a 60 km/h). 
-
-<img width="1684" height="801" alt="immagine" src="https://github.com/user-attachments/assets/085822dd-52be-4e98-b4cb-de957b677ca6" />
+2. Interazione con l'agente:
+<img width="1860" height="903" alt="immagine" src="https://github.com/user-attachments/assets/ff086688-c118-419d-989f-ed13d2910a3c" />
