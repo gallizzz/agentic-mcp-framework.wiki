@@ -111,9 +111,3 @@ DEFAULT_MONITORED_VARIABLES={"batteryCritical": "false"}
 Il `FormalGateNode` e il `PlannerNode` si adatteranno **automaticamente** al nuovo ambiente senza dover modificare una singola riga di codice nel core LangGraph.
 
 ---
-
-## 3. Pagine Correlate
-* [Architettura & Framework](Architettura-&-Framework)
-* [Federazione A2A e Contratti](Federazione-A2A-e-Contratti)
-* [Formal Verification con AsmetaS](Formal-Verification-con-AsmetaS)
-* [Esempi - Veicolo](Esempi-‐-Veicolo)
