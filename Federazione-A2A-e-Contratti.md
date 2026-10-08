@@ -150,8 +150,3 @@ Nel framework vige una chiara distinzione tra entità *In-Process* e server *Out
 | **`AsmetaSEnforcerGuard`** | Server MCP | Out-of-Process (stdio) | **✅ Sì** | Supervisore deterministico esterno; dichiara il ciclo di vita formale. |
 
 ---
-
-## 6. Pagine Correlate
-* [Architettura & Framework](Architettura-&-Framework)
-* [Formal Verification con AsmetaS](Formal-Verification-con-AsmetaS)
-* [Integrazioni](Integrazioni)
