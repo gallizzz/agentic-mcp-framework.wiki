@@ -59,8 +59,11 @@ if (not rightLaneFree and inputAction = LANE_RIGHT) then
 Da questo split si può notare che l'agente esegue effettivamente chiamate ad AsmetaS Web Service.
 
 ---
-## 7. Pagine Correlate
-* [Architettura & Framework](Architettura-&-Framework)
-* [Formal Verification con AsmetaS](Formal-Verification-con-AsmetaS)
-* [Federazione A2A e Contratti](Federazione-A2A-e-Contratti)
-* [Integrazioni](Integrazioni)
+
+## 6. Verifica: AsmetaS web service non disponibile
+
+<img width="982" height="313" alt="immagine" src="https://github.com/user-attachments/assets/b41bd92b-687e-4dc5-b1c7-2a843bbc851c" />
+
+Nel caso il WS venga spento o non sia raggiungibile mentre l'agente è in esecuzione viene applicata la politica fail_safe, sovrascrivendo l'azione con l'azione sicura di emergenza (STOP) portando il veicolo a 0 km/h.
+
+---
