@@ -124,7 +124,7 @@ if (not rightLaneFree and inputAction = LANE_RIGHT) then
 
 ## 6. Verifica: comunicazione tra agente e WS
 
-<img width="1827" height="700" alt="comunicazione-agente-ws" src="https://github.com/user-attachments/assets/bde5b395-c1a7-4c33-9741-f62485b752df" />
+<img width="1827" height="500" alt="comunicazione-agente-ws" src="https://github.com/user-attachments/assets/bde5b395-c1a7-4c33-9741-f62485b752df" />
 
 
 ---
