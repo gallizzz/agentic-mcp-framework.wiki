@@ -73,9 +73,3 @@ Per preservare il principio di singola responsabilità (*Separation of Concerns*
 * **Astrazione del testo**: `extract_text_content()` estrae pulitamente il testo escludendo firme o metadati interni dei vari provider LLM.
 
 ---
-
-## 4. Pagine Correlate nella Wiki
-* [Federazione A2A e Contratti](Federazione-A2A-e-Contratti) - Approfondimento sui contratti `agent-card.json` e protocollo MCP.
-* [Formal Verification con AsmetaS](Formal-Verification-con-AsmetaS) - Teoria delle Abstract State Machines e funzionamento di AsmetaS.
-* [Integrazioni](Integrazioni) - Guida ai server MCP e aggiunta di nuovi target system.
-* [Esempi - Veicolo](Esempi-‐-Veicolo) - Tracce di esecuzione e collaudo pratico.
