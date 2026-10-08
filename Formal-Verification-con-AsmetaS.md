@@ -92,9 +92,3 @@ Il nodo [`agent/formal_gate_node.py`] è stato ingegnerizzato per essere **compl
 4. **Bypass dei Tool di Lettura**: riconosce pattern di interrogazione e telemetria, evitando di bloccare query di percezione innocue.
 
 ---
-
-## 5. Pagine Correlate
-* [Architettura & Framework](Architettura-&-Framework)
-* [Federazione A2A e Contratti](Federazione-A2A-e-Contratti)
-* [Integrazioni](Integrazioni)
-* [Esempi - Veicolo](Esempi-‐-Veicolo)
