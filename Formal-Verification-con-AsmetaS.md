@@ -84,11 +84,8 @@ Il modello di riferimento utilizzato per lo scenario del veicolo è definito in 
 ## 4. Agnosticità del `FormalGateNode`
 
 Il nodo [`agent/formal_gate_node.py`] è stato ingegnerizzato per essere **completamente agnostico rispetto all'ambiente**:
-1. **Nessun accoppiamento al filesystem**: nessuna lettura di file di stato locali su `/tmp`.
-2. **Nessuna regex linguistica specifica**: nessuna parola chiave sul veicolo (es. `corsia destra libera`). La comprensione semantica è delegata interamente all'LLM (Planner).
-3. **Normalizzazione Automatica**: converte dinamicamente le chiavi da `snake_case` (convenzione Python per i tool arguments) a `camelCase` (convenzione standard dei modelli AsmetaS):
-   $$\text{right\_lane\_free} \longrightarrow \text{rightLaneFree}$$
-   $$\text{battery\_critical} \longrightarrow \text{batteryCritical}$$
-4. **Bypass dei Tool di Lettura**: riconosce pattern di interrogazione e telemetria, evitando di bloccare query di percezione innocue.
+1. **Nessun accoppiamento al filesystem**
+2. **Nessuna regex linguistica specifica**: La comprensione semantica è delegata interamente all'LLM (Planner).
+3. **Bypass dei Tool di Lettura**: riconosce pattern di interrogazione e telemetria, evitando di bloccare query di percezione innocue.
 
 ---
