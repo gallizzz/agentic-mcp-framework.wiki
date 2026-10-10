@@ -40,7 +40,7 @@ Quando l'utente richiede informazioni sullo stato del sistema, il Planner formul
 
 ## 4. Scenario 3: Spostamento di Corsia e Semantica della Regola ASM
 
-<img width="1857" height="262" alt="Comportamento inaspettato" src="https://github.com/user-attachments/assets/3cdd5fe5-0145-4ef1-90dc-7e736ecf9225" />
+<img width="1571" height="538" alt="immagine" src="https://github.com/user-attachments/assets/f92d80d5-9641-41fa-a49e-bd5106e0fed2" />
 
 ### Perché viene approvato anche se `rightLaneFree` è `False`?
 Perché questo specifico modello ASM specifica **unicamente l'obbligo di occupare la corsia di destra se libera** (*"Keep right rule"*), e non include una regola esplicita di prevenzione collisioni (es. *"se la corsia non è libera, vieta di andare a destra"*).
@@ -55,10 +55,9 @@ if (not rightLaneFree and inputAction = LANE_RIGHT) then
 
 ## 5. Verifica: comunicazione tra agente e WS
 
-<img width="1827" height="500" alt="comunicazione-agente-ws" src="https://github.com/user-attachments/assets/bde5b395-c1a7-4c33-9741-f62485b752df" />
+<img width="1400" height="757" alt="immagine" src="https://github.com/user-attachments/assets/59bb8ccb-c82d-44c7-9abf-52219e23eea0" />
 
-Da questo split si può notare che l'agente esegue effettivamente chiamate ad AsmetaS Web Service.
-
+Da questa schermata si può notare che per eseguire le azioni precedenti l'agente ha contattato l'asm.
 ---
 
 ## 6. Verifica: AsmetaS web service non disponibile
