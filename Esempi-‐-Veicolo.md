@@ -8,7 +8,7 @@ Questa pagina raccoglie i log e le tracce reali di esecuzione dell'agente integr
 
 All'avvio dell'agente, il framework scopre i server, verifica i contratti delle Agent Card, interroga il server AsmetaS e garantisce la presenza del modello runtime:
 
-<img width="1392" height="200" alt="Inizializzazione" src="https://github.com/user-attachments/assets/a33cd650-1dc5-4a7e-b012-4852060813b8" />
+<img width="1220" height="415" alt="immagine" src="https://github.com/user-attachments/assets/ecf55f56-3bfc-4149-ba85-b79d7eba3051" />
 
 ---
 
@@ -16,7 +16,7 @@ All'avvio dell'agente, il framework scopre i server, verifica i contratti delle 
 
 Quando l'utente richiede informazioni sullo stato del sistema, il Planner formula una query di percezione:
 
-<img width="982" height="170" alt="immagine" src="https://github.com/user-attachments/assets/0d641983-228b-458a-a92c-e10c0d1ce9f1" />
+<img width="1221" height="291" alt="immagine" src="https://github.com/user-attachments/assets/15d6e279-dcec-4ce7-ab80-d1465625ae2c" />
 
 * **Spiegazione:** Il Formal Gate riconosce automaticamente che `get_vehicle_telemetry` è una funzione non-attuativa ed emette un **`BYPASS`**, evitando falsi allarmi e restituendo immediatamente lo stato.
 
