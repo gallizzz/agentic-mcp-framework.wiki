@@ -62,7 +62,7 @@ Da questa schermata si può notare che per eseguire le azioni precedenti l'agent
 
 ## 6. Verifica: AsmetaS web service non disponibile
 
-<img width="982" height="313" alt="immagine" src="https://github.com/user-attachments/assets/b41bd92b-687e-4dc5-b1c7-2a843bbc851c" />
+<img width="1834" height="347" alt="immagine" src="https://github.com/user-attachments/assets/862bbbde-1559-4718-9f8c-b1b037dea4bc" />
 
 Nel caso il WS venga spento o non sia raggiungibile mentre l'agente è in esecuzione viene applicata la politica fail_safe, sovrascrivendo l'azione con l'azione sicura di emergenza (STOP) portando il veicolo a 0 km/h.
 
