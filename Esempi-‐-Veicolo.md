@@ -24,10 +24,11 @@ Quando l'utente richiede informazioni sullo stato del sistema, il Planner formul
 
 ## 3. Scenario 2: Approvazione, Violazione e Formal Shielding (Safety Enforcer)
 
+<img width="1044" height="196" alt="immagine" src="https://github.com/user-attachments/assets/ab599192-97cc-40cc-9112-bcbef9cb9d38" />
 
-<img width="1860" height="700" alt="Interazione con l'agente" src="https://github.com/user-attachments/assets/ff086688-c118-419d-989f-ed13d2910a3c" />
+* **Approvazione:** Il Planner estrae il parametro numerico `speed_delta: 50`. AsmetaS valuta la regola ASM: non essendoci la corsia libera, l'azione `FASTER` è autorizzata (**`APPROVED`**). L'attuatore incrementa la velocità esattamente di 50 km/h (da 50 a 100 km/h).
 
-* **Approvazione:** Il Planner estrae il parametro numerico `speed_delta: 10`. AsmetaS valuta la regola ASM: non essendoci la corsia libera, l'azione `FASTER` è autorizzata (**`APPROVED`**). L'attuatore incrementa la velocità esattamente di 10 km/h (da 50 a 60 km/h).
+<img width="1831" height="271" alt="immagine" src="https://github.com/user-attachments/assets/31771ae5-5751-4bbe-a093-1368011e663a" />
 
 * **Violazione:** Il modello ASM valuta la regola:
   ```asm
