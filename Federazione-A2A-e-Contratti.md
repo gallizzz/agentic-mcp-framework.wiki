@@ -6,18 +6,22 @@ Questa pagina descrive come il framework implementa la comunicazione **Agent-to-
 
 ## 1. Mappa dei Protocolli e Architettura
 
-L'architettura separa chiaramente l'orchestrazione interna (in memoria) dalla comunicazione verso i moduli esterni (via IPC/stdio):
+L'architettura separa chiaramente l'orchestrazione interna (in memoria) dalla comunicazione verso i moduli esterni:
 
 ```mermaid
 flowchart TD
-    subgraph Cloud[" External API"]
+    subgraph Cloud["External API"]
         GeminiAPI["Google Gemini API"]
     end
 
-    subgraph Host["LangGraph Host"]
+    subgraph Host["LangGraph Host (In-Process Memory)"]
         Planner["PlannerNode (LLM)"]
-        Gate["FormalGateNode (Guardia)"]
-        Planner <==>|"Stato Python (AgentState)"| Gate
+        Gate["FormalGateNode (Formal Guard)"]
+        EnvNode["EnvironmentNode (Executor)"]
+
+        Planner -->|"1. Proposed Candidate Action"| Gate
+        Gate -->|"2. Approved / Sanitised Action"| EnvNode
+        EnvNode -->|"3. Execution Observation"| Planner
     end
 
     Planner <-->|"HTTPS / REST"| GeminiAPI
@@ -27,14 +31,15 @@ flowchart TD
         Actuator["VehicleActuatorEnvironment<br/><code>agent-card.json</code>"]
     end
 
-    Gate <-->|"A2A via MCP (JSON su stdio)"| AsmetaS
-    Gate <-->|"A2A via MCP (JSON su stdio)"| Actuator
+    Gate <-->|"A2A via MCP (sanitise_action)"| AsmetaS
+    EnvNode <-->|"A2A via MCP (execution tools)"| Actuator
 
     subgraph BackendRuntime["Java Backend"]
         AsmetaSServer["AsmetaS Web Service"]
     end
 
     AsmetaS <-->|"HTTP / REST"| AsmetaSServer
+
 ```
 
 ---
