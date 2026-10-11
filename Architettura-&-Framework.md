@@ -25,7 +25,7 @@ flowchart TD
     FormalGate -->|"VIOLATION (Formal Shielding)"| Environment
     FormalGate -.->|"VIOLATION (Policy Re-plan)"| Planner
     FormalGate -->|"BYPASS (Read-only / Percezione)"| Environment
-    FormalGate -->|"ERROR / Offline (Fail-safe)"| SafeAction["⚠️ Forzatura Azione Sicura (STOP)"]
+    FormalGate -->|"ERROR / Offline (Fail-safe)"| SafeAction["Forzatura Azione Sicura"]
 
     Environment -->|"Osservazione / Telemetria aggiornata"| Planner
 ```
