@@ -8,7 +8,7 @@ Documentazione ufficiale e guida tecnica completa di **agentic-mcp-framework**, 
 ### Architettura & Fondamenti
 * **[Architettura & Framework](Architettura-&-Framework)**
 
-* **[Federazione A2A e Contratti](Federazione-A2A-e-Contratti)**
+* **[Integrazione MCP e Schema Enforcement](Architettura-di-Integrazione-MCP-e-Schema-Enforcement)**
 
 * **[Formal Verification con AsmetaS](Formal-Verification-con-AsmetaS)**
 
