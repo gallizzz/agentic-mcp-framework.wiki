@@ -28,14 +28,20 @@ Uno stato di un'ASM è una struttura algebrica che associa a un insieme di simbo
 
 Il simulatore formale opera come microservizio REST (`AsmetaS-web-service`), esponendo il motore di esecuzione `AsmetaServer.jar` su `http://localhost:8080`:
 
-* **`POST /upload-model` & `POST /upload-library`**: Carica in memoria i modelli `.asm` e le librerie (es. `StandardLibrary.asm`).
-* **`GET /model-list`**: Elenca i modelli pronti per l'esecuzione.
+Endpoint utilizzati dal framework tramite il server MCP [`core/mcp_server/asmetas_mcp_server.py`]:
+
+* **`GET /model-list`**: Elenca i modelli pronti per l'esecuzione (usato all'avvio per verificare che il modello del caso di studio sia caricato).
 * **`POST /start?name={model}`**: Inizializza un'istanza di simulazione (`SimulationContainer`) restituendo un ID numerico di sessione positivo.
 * **`PUT /step`**: Esegue uno step di transizione formale inviando le variabili monitorate ed estraendo le uscite calcolate.
+* **`GET /running-models`**: Elenca le sessioni attive (usato per ripulire le sessioni orfane).
 * **`DELETE /stop-model?id={id}`**: Termina la sessione liberando lo slot nel container.
+* **`DELETE /delete-model?name={model}`**: Rimuove un modello dal server.
+
+> [!IMPORTANT]
+> Il caricamento dei modelli (`POST /upload-model`, `POST /upload-library`) **non è più gestito dal framework**: il modello ASM indicato in `UseCaseConfig.asm_model_name` deve essere caricato sul web service prima di avviare l'agente, altrimenti l'avvio fallisce con un errore esplicito.
 
 > [!NOTE]
-> Il container Java di AsmetaS ha un limite strutturale di **10 simulazioni concorrenti**. Se si supera tale capacità, il server restituisce ID negativi (es. `-4: FullMapException`). Il server MCP [`mcp_server/asmetas/asmetas_mcp_server.py`] implementa un meccanismo che intercetta gli ID non validi, pulisce le sessioni orfane e ristabilisce la connessione in modo trasparente.
+> Il container Java di AsmetaS ha un limite strutturale di **10 simulazioni concorrenti**. Se si supera tale capacità, il server restituisce ID negativi (es. `-4: FullMapException`). Il server MCP intercetta gli ID non validi, ferma le sessioni in esecuzione e riprova l'avvio in modo trasparente. Analogamente, se uno step restituisce HTTP 404/500 la sessione viene ricreata con il modello indicato da `ASMETA_MODEL_NAME`.
 
 ---
 
@@ -83,9 +89,10 @@ Il modello di riferimento utilizzato per lo scenario del veicolo è definito in 
 
 ## 4. Agnosticità del `FormalGateNode`
 
-Il nodo [`agent/formal_gate_node.py`] è stato ingegnerizzato per essere **completamente agnostico rispetto all'ambiente**:
-1. **Nessun accoppiamento al filesystem**
+Il nodo [`core/formal_gate_node.py`] è stato ingegnerizzato per essere **completamente agnostico rispetto all'ambiente**:
+1. **Nessun accoppiamento al dominio o al filesystem**: modello ASM, azione sicura, mapping e politiche arrivano dal `UseCaseConfig` del caso di studio (`use_cases/<nome>/config.py`).
 2. **Nessuna regex linguistica specifica**: La comprensione semantica è delegata interamente all'LLM (Planner).
-3. **Bypass dei Tool di Lettura**: riconosce pattern di interrogazione e telemetria, evitando di bloccare query di percezione innocue.
+3. **Contratto con il modello ASM**: ogni modello deve esporre la funzione monitorata `inputAction` e la funzione `out` `outAction`; il verdetto è `APPROVED` se coincidono, `VIOLATION` altrimenti.
+4. **Fail-closed sui tool di lettura**: solo i tool dichiarati read-only (annotazione MCP `readOnlyHint` o variabile `READ_ONLY_TOOLS`) bypassano la verifica; qualsiasi altro tool privo di un argomento d'azione verificabile viene bloccato.
 
 ---

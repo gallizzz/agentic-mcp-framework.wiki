@@ -8,8 +8,8 @@ Questa sezione raccoglie le dimostrazioni pratiche e gli scenari di test del fra
 
 ### 1. [Scenario Veicolo: Guida Autonoma e Safety Enforcer](Esempi-‐-Veicolo)
 Lo scenario principale del framework: un veicolo con controllo di velocità e corsia supervisionato dalla regola ASM *Keep Right* via AsmetaS:
-- Inizializzazione ed Handshake contrattuale A2A.
-- Interrogazione telemetrica con Bypass del gate.
+- Inizializzazione: discovery dei server MCP, verifica del modello su AsmetaS e avvio della sessione formale.
+- Interrogazione telemetrica con Bypass del gate (tool annotato `readOnlyHint`).
 - Accelerazione scalata con delta numerico (`speed_delta`).
 - Intervento di **Formal Shielding** con correzione automatica di manovre non sicure.
 - Analisi formale delle decisioni del modello ASM.

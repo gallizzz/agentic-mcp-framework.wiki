@@ -4,9 +4,12 @@ Questa pagina raccoglie i log e le tracce reali di esecuzione dell'agente integr
 
 ---
 
-## 1. Inizializzazione e Handshake A2A
+## 1. Inizializzazione
 
-All'avvio dell'agente, il framework scopre i server, verifica i contratti delle Agent Card, interroga il server AsmetaS e garantisce la presenza del modello runtime:
+All'avvio dell'agente (`USE_CASE=vehicle`), il framework carica il caso di studio da `use_cases/vehicle/config.py`, avvia i server MCP, verifica con `list_models` che `SafetyEnforcerModel.asm` sia già caricato su AsmetaS e avvia la sessione formale:
+
+> [!NOTE]
+> Lo screenshot risale alla versione con Agent Card A2A, poi rimosse: la sequenza attuale non effettua più l'handshake contrattuale né il caricamento del modello.
 
 <img width="1220" height="415" alt="immagine" src="https://github.com/user-attachments/assets/ecf55f56-3bfc-4149-ba85-b79d7eba3051" />
 
@@ -18,7 +21,7 @@ Quando l'utente richiede informazioni sullo stato del sistema, il Planner formul
 
 <img width="1221" height="291" alt="immagine" src="https://github.com/user-attachments/assets/15d6e279-dcec-4ce7-ab80-d1465625ae2c" />
 
-* **Spiegazione:** Il Formal Gate riconosce automaticamente che `get_vehicle_telemetry` è una funzione non-attuativa ed emette un **`BYPASS`**, evitando falsi allarmi e restituendo immediatamente lo stato.
+* **Spiegazione:** `get_vehicle_telemetry` è annotato nel server MCP con `ToolAnnotations(readOnlyHint=True)`: il Formal Gate lo riconosce come tool non-attuativo ed emette un **`BYPASS`**, evitando falsi allarmi e restituendo immediatamente lo stato.
 
 ---
 
@@ -58,12 +61,16 @@ if (not rightLaneFree and inputAction = LANE_RIGHT) then
 <img width="1400" height="757" alt="immagine" src="https://github.com/user-attachments/assets/59bb8ccb-c82d-44c7-9abf-52219e23eea0" />
 
 Da questa schermata si può notare che per eseguire le azioni precedenti l'agente ha contattato l'asm.
+
 ---
 
 ## 6. Verifica: AsmetaS web service non disponibile
 
 <img width="1834" height="347" alt="immagine" src="https://github.com/user-attachments/assets/862bbbde-1559-4718-9f8c-b1b037dea4bc" />
 
-Nel caso il WS venga spento o non sia raggiungibile mentre l'agente è in esecuzione viene applicata la politica fail_safe, sovrascrivendo l'azione con l'azione sicura di emergenza (STOP) portando il veicolo a 0 km/h.
+Nel caso il WS venga spento o non sia raggiungibile mentre l'agente è in esecuzione viene applicata la politica `fail_safe`, sovrascrivendo l'azione con l'azione sicura di emergenza definita da `default_safe_action` nel `UseCaseConfig`.
+
+> [!NOTE]
+> Nello screenshot l'azione sicura era `STOP` (veicolo portato a 0 km/h). Nella configurazione attuale di `use_cases/vehicle/config.py` l'azione sicura è `IDLE`, che mantiene velocità e corsia correnti; deve infatti appartenere anche al dominio `inputAction` del modello ASM.
 
 ---

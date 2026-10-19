@@ -1,113 +1,132 @@
 # Integrazioni e Server MCP
 
-Questa pagina descrive i server **Model Context Protocol (MCP)** attualmente integrati nel framework e fornisce una guida dettagliata per collegare nuovi ambienti o modelli formali.
+Questa pagina descrive i server **Model Context Protocol (MCP)** attualmente integrati nel framework e fornisce una guida dettagliata per collegare nuovi casi di studio (ambienti e modelli formali).
 
 ---
 
 ## 1. Server MCP Inclusi nel Framework
 
-Tutti i server MCP sono implementati utilizzando **FastMCP** ed eseguono come sottoprocessi isolati con comunicazione via standard input/output (`stdio`).
+Tutti i server MCP sono implementati con l'SDK MCP ufficiale (`MCPServer`, con fallback su `FastMCP` nelle versioni precedenti) ed eseguono come sottoprocessi isolati con comunicazione via standard input/output (`stdio`).
 
 ```text
-mcp_server/
-├── asmetas/
-│   ├── asmetas_mcp_server.py   # Guardiano Formale (Bridge REST AsmetaS 8080)
-│   └── agent-card.json         # Contratto Agent-to-Agent (A2A)
+core/
+└── mcp_server/
+    └── asmetas_mcp_server.py   # Guardiano Formale (Bridge REST verso AsmetaS, porta 8080)
+use_cases/
 └── vehicle/
-    ├── vehicle_mcp_server.py   # Attuatore dell'Ambiente Veicolo
-    └── agent-card.json         # Contratto A2A dell'Ambiente
+    ├── config.py               # UseCaseConfig del caso di studio
+    └── vehicle_mcp_server.py   # Attuatore dell'Ambiente Veicolo
 ```
 
-### 1.1 AsmetaS Formal Guard (`mcp_server/asmetas/`)
-Fa da intermediario tra il protocollo MCP (JSON-RPC) e le API REST del server `AsmetaS@run.time` (porta 8080).
+Il server AsmetaS fa parte del **core** ed è comune a tutti i casi di studio; il server dell'ambiente appartiene invece al singolo caso di studio.
+
+### 1.1 AsmetaS Formal Guard (`core/mcp_server/asmetas_mcp_server.py`)
+Fa da intermediario tra il protocollo MCP (JSON-RPC) e le API REST del server `AsmetaS@run.time` (variabile `ASMETAS_URL`, default `http://localhost:8080`).
 
 **Strumenti Esposti**:
 | Tool | Parametri | Descrizione |
 | :--- | :--- | :--- |
-| `list_models` | Nessuno | Interroga AsmetaS ed elenca i modelli e le librerie registrate. |
-| `upload_model` | `model_path: str` | Carica un file `.asm` multipart su AsmetaS e garantisce l'upload di `StandardLibrary.asm`. |
-| `upload_library` | `library_path: str` | Carica librerie ausiliarie sul server. |
+| `list_models` | Nessuno | Interroga AsmetaS ed elenca i modelli e le librerie registrate. Usato all'avvio per verificare che il modello del caso di studio sia presente. |
 | `delete_model` | `asm_name: str` | Rimuove un modello dalla memoria del server. |
-| `start_enforcer` | `asm_name: str` | Inizializza una sessione formale, gestendo eventuali sessioni sature. |
-| `sanitise_action` | `monitored_variables: dict` | Esegue lo step formale di verifica/sanitizzazione dell'azione. |
+| `start_enforcer` | `asm_name: str` | Inizializza una sessione formale; se AsmetaS restituisce un ID non valido (es. container saturo) ferma le sessioni in esecuzione e riprova. |
+| `sanitise_action` | `monitored_variables: dict` | Esegue uno step formale e confronta `outAction` con `inputAction`, restituendo il verdetto `APPROVED` / `VIOLATION`. |
 | `stop_enforcer` | Nessuno | Termina la sessione di simulazione formale corrente. |
 
-### 1.2 Vehicle Actuator Environment (`mcp_server/vehicle/`)
-Rappresenta il sistema target concreto (l'ambiente fisico o il simulatore cinematico del veicolo).
+> [!NOTE]
+> I tool `upload_model` e `upload_library` sono stati rimossi: i modelli ASM e le librerie devono essere **già caricati** sul web service AsmetaS prima di avviare l'agente.
+
+**Resilienza della sessione**:
+* L'ID di esecuzione viene persistito in `ASMETAS_SESSION_FILE` (default `/tmp/asmetas_session.json`).
+* Se non esiste una sessione attiva, `sanitise_action` la riavvia in modo trasparente usando `ASMETA_MODEL_NAME`, passato dall'agente.
+* Se uno step restituisce HTTP 404/500 (sessione scaduta o crash), la sessione viene ricreata e lo step ripetuto una volta.
+
+### 1.2 Vehicle Actuator Environment (`use_cases/vehicle/vehicle_mcp_server.py`)
+Rappresenta il sistema target concreto (il simulatore cinematico del veicolo). Lo stato del veicolo è persistito in `VEHICLE_STATE_FILE` (default `/tmp/vehicle_state.json`).
 
 **Strumenti Esposti**:
-| Tool | Parametri | Descrizione |
-| :--- | :--- | :--- |
-| `execute_vehicle_action` | `action: str`, `speed_delta?: int`, `right_lane_free?: bool` | Esegue comandi di guida (`FASTER`, `SLOWER`, `KEEP`, `IDLE`, `STOP`, `LANE_RIGHT`, `LANE_LEFT`) con delta numerico personalizzabile. |
-| `get_vehicle_telemetry` | Nessuno | Restituisce la telemetria attuale (velocità in km/h, corsia attuale, sensore corsia destra, ultima azione). |
+| Tool | Parametri | Read-only | Descrizione |
+| :--- | :--- | :---: | :--- |
+| `execute_vehicle_action` | `action: Literal[...]`, `speed_delta?: int`, `right_lane_free?: bool` | ❌ | Esegue comandi di guida (`FASTER`, `SLOWER`, `STOP`, `KEEP`, `IDLE`, `LANE_RIGHT`, `LANE_LEFT`, `CHANGE_LANE`) con delta numerico personalizzabile (default 20 km/h). |
+| `get_vehicle_telemetry` | Nessuno | ✅ (`readOnlyHint`) | Restituisce la telemetria attuale (velocità in km/h, corsia attuale, sensore corsia destra, ultima azione). |
 
 ---
 
-## 2. Come Aggiungere un Nuovo Dominio / Ambiente
+## 2. Come Aggiungere un Nuovo Caso di Studio
 
-L'architettura pluggable permette di sostituire l'ambiente del veicolo con qualsiasi altro sistema critico in pochi semplici passaggi:
+L'architettura pluggable permette di sostituire l'ambiente del veicolo con qualsiasi altro sistema critico senza modificare il codice in `core/`:
 
 ```mermaid
 flowchart TD
-    Step1["1. Modello Formale ASM<br/>(es. Drone Antincendio o Medico)"] --> Step2["2. Server MCP dell'Ambiente<br/>(Nuovo effettore e sensori)"]
-    Step2 --> Step3["3. Contratto A2A<br/>(Nuovo agent-card.json)"]
-    Step3 --> Step4["4. Configurazione .env<br/>(Puntatori e variabili)"]
+    Step1["1. Server MCP dell'Ambiente<br/>(use_cases/&lt;nome&gt;/…)"] --> Step2["2. UseCaseConfig<br/>(use_cases/&lt;nome&gt;/config.py)"]
+    Step2 --> Step3["3. Modello ASM<br/>(caricato su AsmetaS-web-service)"]
+    Step3 --> Step4["4. USE_CASE=&lt;nome&gt;<br/>(.env)"]
 ```
 
-### Passo 1: Definire il Modello Formale ASM
-Colloca o seleziona il modello ASM desiderato in `AsmetaS-web-service/resources/models/`. Ad esempio:
+### Passo 1: Creare il Server MCP dell'Ambiente
+Crea una nuova cartella sotto `use_cases/` (es. `use_cases/drone/drone_mcp_server.py`) definendo i tool di percezione e attuazione:
+
+```python
+from typing import Literal
+from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
+
+mcp = FastMCP("DroneActuatorServer")
+
+@mcp.tool()
+def execute_drone_action(action: Literal["GOHOME", "SOUNDALARM", "DONOTHING"]) -> str:
+    # Tool attuativo: passa SEMPRE dal Formal Gate
+    ...
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True))
+def get_drone_telemetry() -> str:
+    # Tool di sola lettura: bypassa il Formal Gate
+    ...
+
+if __name__ == "__main__":
+    mcp.run()
+```
+
+Regole da rispettare:
+* I tool attuativi devono avere un argomento d'azione chiamato `inputAction`, `action`, `command` o `operation`: il gate lo usa come `inputAction` dell'ASM. Un tool non read-only senza questo argomento viene **bloccato** (fail-closed).
+* Annota i tool di sola lettura con `ToolAnnotations(readOnlyHint=True)`. Per server MCP di terze parti senza annotazioni, elenca i tool read-only nella variabile `READ_ONLY_TOOLS` (separati da virgola).
+* Gli altri argomenti primitivi dei tool diventano variabili monitorate dell'ASM, convertite da `snake_case` a `camelCase`.
+
+### Passo 2: Definire `UseCaseConfig`
+Crea `use_cases/drone/config.py`:
+
+```python
+from pathlib import Path
+import sys
+from core.config import UseCaseConfig
+
+USE_CASE_DIR = Path(__file__).resolve().parent
+
+USE_CASE = UseCaseConfig(
+    asm_model_name="firefighter.asm",
+    environment_mcp_command=[sys.executable, str(USE_CASE_DIR / "drone_mcp_server.py")],
+    default_safe_action="GOHOME",
+    action_mapping={},
+    default_monitored_variables={"batteryCritical": "false"},
+    gate_policy="shielding",
+    error_policy="fail_safe",
+)
+```
+
+`default_safe_action` deve essere accettata sia dal server dell'ambiente sia dal dominio `inputAction` del modello ASM.
+
+### Passo 3: Caricare il Modello Formale ASM
+Carica il modello sul web service [`AsmetaS-web-service`](https://github.com/foselab/AsmetaS-web-service). Il modello deve esporre la variabile monitorata `inputAction` e la variabile di output `outAction`. Esempi di modelli candidati:
 * **`firefighter.asm`**: supervisione di un drone antincendio (sensori: temperatura, batteria critica, allarme; azioni: `GOHOME`, `SOUNDALARM`, `DONOTHING`).
 * **`safePillbox.asm`**: distributore automatico di medicinali (sensori: orario, pillola saltata; azioni: `setNewTime`, `skipNextPill`).
 
-### Passo 2: Creare il Server MCP dell'Ambiente
-Crea una nuova cartella sotto `mcp_server/` (es. `mcp_server/drone/drone_mcp_server.py`) definendo i tool di percezione e attuazione con `FastMCP`:
+All'avvio l'agente verifica con `list_models` che il modello sia presente e, in caso contrario, si arresta con un errore esplicito.
 
-```python
-from mcp.server.fastmcp import FastMCP
-
-mcp = FastMCP("drone-actuator-environment")
-
-@mcp.tool()
-def execute_drone_action(action: str) -> str:
-    # Attua l'azione fisica del drone (GOHOME, SOUNDALARM, ecc.)
-    ...
-
-@mcp.tool()
-def get_drone_telemetry() -> str:
-    # Restituisce batteria, temperatura, presenza persone
-    ...
-```
-
-### Passo 3: Creare l'Agent Card (`agent-card.json`)
-Definisci il contratto A2A (es. `mcp_server/drone/agent-card.json`):
-
-```json
-{
-  "name": "DroneActuatorEnvironment",
-  "version": "1.0.0",
-  "type": "environment",
-  "protocol": "mcp",
-  "transport": "stdio",
-  "entrypoint": {
-    "command": "python",
-    "args": ["mcp_server/drone/drone_mcp_server.py"]
-  },
-  "skills": [
-    {"name": "execute_drone_action", "description": "Attua azioni sul drone."},
-    {"name": "get_drone_telemetry", "description": "Legge telemetria e sensori."}
-  ]
-}
-```
-
-### Passo 4: Aggiornare il File `.env`
-Imposta le nuove variabili nel file `.env`:
+### Passo 4: Selezionare il Caso di Studio nel `.env`
 
 ```env
-ASMETA_MODEL_NAME=firefighter.asm
-ENVIRONMENT_AGENT_CARD_PATH=mcp_server/drone/agent-card.json
-DEFAULT_MONITORED_VARIABLES={"batteryCritical": "false"}
+USE_CASE=drone
 ```
 
-Il `FormalGateNode` e il `PlannerNode` si adatteranno **automaticamente** al nuovo ambiente senza dover modificare una singola riga di codice nel core LangGraph.
+Il `FormalGateNode` e il `PlannerNode` si adatteranno **automaticamente** al nuovo ambiente: il prompt di sistema viene generato a partire dai tool scoperti e il gate legge mapping, default e politiche dal `UseCaseConfig`.
 
 ---
