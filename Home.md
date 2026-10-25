@@ -12,6 +12,8 @@ Documentazione ufficiale e guida tecnica completa di **agentic-mcp-framework**, 
 
 * **[Formal Verification con AsmetaS](Formal-Verification-con-AsmetaS)**
 
+* **[Preview-Based Runtime Enforcement](Preview-Based-Runtime-Enforcement)** *(in progettazione)*
+
 ---
 
 ### Integrazioni
