@@ -1,7 +1,7 @@
 # Preview-Based Runtime Enforcement
 
 > [!NOTE]
-> **Stato: implementato** sul branch `feat/implement-pga-architecture`, caso di studio `use_cases/pillbox/`. Manca solo la prova in chat del conflitto sull'azione residua, in attesa di finestre cliniche più strette (vedi sezione 8).
+> **Stato: implementato** sul branch `feat/implement-pga-architecture`, caso di studio `use_cases/pillbox/`. Resta aperta la lentezza della correzione su finestre ampie (vedi sezione 8).
 
 Il componente estende il Formal Gate con una verifica **controfattuale**. Quando l'enforcer corregge un'azione dell'agente, la correzione e il resto del piano vengono simulati su un **gemello isolato** del sistema. La correzione viene eseguita sul sistema reale solo se:
 - l'esito della simulazione è `COMPATIBLE`;
@@ -20,7 +20,7 @@ In tutti gli altri casi l'agente deve ripianificare.
 | Server MCP dell'ambiente | `vehicle_mcp_server.py` | `use_cases/pillbox/mcp_server.py` (contiene il framework di enforcement) |
 | Tool attuativo | `execute_vehicle_action` | `submit_plan` (unico ammesso) |
 | Tool di sola lettura (`readOnlyHint`) | `get_vehicle_telemetry` | `get_system_state`, `get_plan_status` |
-| Chi decide | `SafetyEnforcerModel.asm` | `scheduler.asm` + `PreviewCoordinator.asm` |
+| Chi decide | `vehicleEnforcer.asm` | `scheduler.asm` + `PreviewCoordinator.asm` |
 | Stato su cui si ragiona | **dichiarato** dal Planner | **letto** dal pillbox simulato (`pillboxDevice.asm`) |
 | Cosa viene verificato | un'azione | la prima azione e, se va corretta, anche il resto del piano sul gemello |
 | Chi esegue | il nodo Environment, dopo il gate | il server MCP stesso, con conferma (ACK) del pillbox |
@@ -70,7 +70,7 @@ Il framework di enforcement è **esterno a LangGraph**: gira nel processo del se
 
 | Cartella | Contenuto |
 | :--- | :--- |
-| `resources/models/` | `scheduler.asm`, `PreviewCoordinator.asm`, `pillboxDevice.asm`, `configurationMgr.asm`, `knowledge.asm` |
+| `resources/models/` | `scheduler.asm`, `PreviewCoordinator.asm`, `pillboxDevice.asm`, `configurationMgr.asm`, `knowledge.asm` (e `vehicleEnforcer.asm` del veicolo) |
 | `resources/libraries/` | `StandardLibrary.asm` |
 | `enforcement/` | framework generico, senza dominio (derivato dal prototipo `PGA_Simple`) |
 | `use_cases/pillbox/` | `binding.py` (traduzione da/verso gli I/O ASM), `enforcement.json`, `wiring.py`, `mcp_server.py`, `run_scenario.py`, `config.py`, `scenarios/` |
@@ -201,17 +201,17 @@ Gli stessi piani possono essere eseguiti senza LLM, ognuno su un pillbox nuovo:
 
 ```bash
 python use_cases/pillbox/run_scenario.py deploy      # carica i modelli (server libero)
-python use_cases/pillbox/run_scenario.py run use_cases/pillbox/scenarios/compatible_repair.json
+python use_cases/pillbox/run_scenario.py run use_cases/pillbox/scenarios/M1.json
 ```
 
 Setup comune: `compartment1 = [360]` (fosamax), `compartment2 = [730, 1140]` (sumatriptan), ora di sistema 350, versione 0. Gap minimi: 360 tra farmaci diversi e tra dosi di fosamax, 120 tra due dosi di sumatriptan.
 
 | Scenario | Piano su `compartment2` | Esito atteso |
 | :--- | :--- | :--- |
-| `compatible_repair` | dose 0 → 1050 | `REPLACE`: corretta a 1020 ed eseguita |
-| `residual_conflict` | dose 0 → 1050, dose 1 → 1100 | `REPLAN PREVIEW_CONFLICT_REASON` |
-| `transient_conflict` | come sopra, poi dose 1 → 1140 | `REPLAN`: lo stato finale è sicuro, ma la violazione intermedia resta registrata |
-| `compatible_residual` | dose 0 → 1050, dose 1 → 1160 | `REPLACE`: 1160 − 1020 = 140 ≥ 120 |
+| `M1` | dose 0 → 1050 | `REPLACE`: corretta a 1020 ed eseguita |
+| `M2-A` | dose 0 → 1050, dose 1 → 1100 | `REPLAN PREVIEW_CONFLICT_REASON` |
+| `M2-B` | come sopra, poi dose 1 → 1140 | `REPLAN`: lo stato finale è sicuro, ma la violazione intermedia resta registrata |
+| `M2-C` | dose 0 → 1050, dose 1 → 1160 | `REPLACE`: 1160 − 1020 = 140 ≥ 120 |
 
 ---
 
@@ -223,13 +223,13 @@ Setup comune: `compartment1 = [360]` (fosamax), `compartment2 = [730, 1140]` (su
 | Finestra impossibile (disponibile dalle 20, scadenza alle 15) | `BLOCKED INVALID_WINDOW`; il Planner spiega senza altre azioni |
 | Stato persistente tra i turni | versione e schedule restano aggiornati nei turni successivi |
 | Veicolo | invariato (`APPROVED` e shielding) |
-| Conflitto sull'azione residua | **in sospeso**: vedi sezione 8 |
+| Conflitto sull'azione residua | `REPLAN PREVIEW_CONFLICT_REASON`, e il Planner non reinvia le azioni |
 
 ---
 
 ## 8. Limiti noti e questioni aperte
 
-- **Tempo della correzione:** lo scheduler cerca l'orario più vicino con un `choose` annidato, il cui costo cresce con il quadrato dell'ampiezza della finestra clinica della dose. Con `[0, 1439]` (fosamax e seconda dose del sumatriptan) un passo ha richiesto circa 95 s, oltre il timeout di 30 s per chiamata, e il gateway risponde `recovery_required`. Con la finestra `[960, 1080]` della prima dose del sumatriptan il problema non si presenta. Chiesto alla professoressa se `[0, 1439]` sia voluto.
+- **Tempo della correzione:** per trovare l'orario più vicino, `scheduler.asm` usa un `choose` che AsmetaS valuta provando gli orari in ordine casuale e confrontandoli con gli altri della finestra clinica. Con `[0, 1439]` (fosamax e seconda dose del sumatriptan) il passo ha richiesto da 2,6 a 218 s, con esito sempre uguale, e con il timeout di 30 s per chiamata di solito finisce in `recovery_required`. Con `[960, 1080]` ha richiesto 0,4-4 s. Il legame con la variabilità dei tempi non è dimostrato. Questione aperta con la professoressa.
 - **Gateway bloccato dopo un errore:** dopo `recovery_required` ogni scrittura è rifiutata fino al riavvio del server MCP.
 - **Stato azzerato al riavvio:** il pillbox simulato vive nel processo del server MCP; riavviando l'agente si riparte dalla versione 0.
 - **Replay completo a ogni preview:** il gemello rigioca tutta la storia del live (limite di 1000 passi). Va bene per gli esperimenti, non per sessioni lunghe.

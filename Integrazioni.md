@@ -33,7 +33,7 @@ Fa da intermediario tra il protocollo MCP (JSON-RPC) e le API REST del server `A
 | `stop_enforcer` | Nessuno | Termina la sessione di simulazione formale corrente. |
 
 > [!NOTE]
-> I tool `upload_model` e `upload_library` sono stati rimossi: i modelli ASM e le librerie devono essere **già caricati** sul web service AsmetaS prima di avviare l'agente.
+> L'adattatore non espone tool di caricamento: i modelli ASM e le librerie elencati in `asm_sources` vengono caricati dall'agente all'avvio con `enforcement/deploy.py`, prima di aprire la sessione formale.
 
 **Resilienza della sessione**:
 * L'ID di esecuzione viene persistito in `ASMETAS_SESSION_FILE` (default `/tmp/asmetas_session.json`).
@@ -58,7 +58,7 @@ L'architettura pluggable permette di sostituire l'ambiente del veicolo con quals
 ```mermaid
 flowchart TD
     Step1["1. Server MCP dell'Ambiente<br/>(use_cases/&lt;nome&gt;/…)"] --> Step2["2. UseCaseConfig<br/>(use_cases/&lt;nome&gt;/config.py)"]
-    Step2 --> Step3["3. Modello ASM<br/>(caricato su AsmetaS-web-service)"]
+    Step2 --> Step3["3. Modello ASM<br/>(resources/models/)"]
     Step3 --> Step4["4. USE_CASE=&lt;nome&gt;<br/>(.env)"]
 ```
 
@@ -100,9 +100,12 @@ import sys
 from core.config import UseCaseConfig
 
 USE_CASE_DIR = Path(__file__).resolve().parent
+RESOURCES_DIR = USE_CASE_DIR.parents[1] / "resources"
 
 USE_CASE = UseCaseConfig(
     asm_model_name="firefighter.asm",
+    asm_sources=[RESOURCES_DIR / "models" / "firefighter.asm",
+                 RESOURCES_DIR / "libraries" / "StandardLibrary.asm"],
     environment_mcp_command=[sys.executable, str(USE_CASE_DIR / "drone_mcp_server.py")],
     default_safe_action="GOHOME",
     action_mapping={},
@@ -114,12 +117,14 @@ USE_CASE = UseCaseConfig(
 
 `default_safe_action` deve essere accettata sia dal server dell'ambiente sia dal dominio `inputAction` del modello ASM.
 
-### Passo 3: Caricare il Modello Formale ASM
-Carica il modello sul web service [`AsmetaS-web-service`](https://github.com/foselab/AsmetaS-web-service). Il modello deve esporre la variabile monitorata `inputAction` e la variabile di output `outAction`. Esempi di modelli candidati:
+### Passo 3: Aggiungere il Modello Formale ASM
+Metti il modello in `resources/models/` ed elencalo in `asm_sources`, insieme ai file che importa: l'agente li carica su [`AsmetaS-web-service`](https://github.com/foselab/AsmetaS-web-service) all'avvio. Il modello deve importare la libreria con `import StandardLibrary`, perché viene caricata nella stessa cartella dei modelli. Il modello deve esporre la variabile monitorata `inputAction` e la variabile di output `outAction`. Esempi di modelli candidati:
 * **`firefighter.asm`**: supervisione di un drone antincendio (sensori: temperatura, batteria critica, allarme; azioni: `GOHOME`, `SOUNDALARM`, `DONOTHING`).
 * **`safePillbox.asm`**: distributore automatico di medicinali (sensori: orario, pillola saltata; azioni: `setNewTime`, `skipNextPill`).
 
-All'avvio l'agente verifica con `list_models` che il modello sia presente e, in caso contrario, si arresta con un errore esplicito.
+Se il server è libero, l'agente carica tutti i file sostituendo quelli omonimi; se ha sessioni attive carica solo quelli mancanti. Verifica poi con `list_models` che il modello sia presente e, in caso contrario, si arresta con un errore esplicito.
+
+Questi passi valgono per la modalità `sanitise`. Per un caso in modalità `submit`, vedi [Preview-Based Runtime Enforcement](Preview-Based-Runtime-Enforcement).
 
 ### Passo 4: Selezionare il Caso di Studio nel `.env`
 

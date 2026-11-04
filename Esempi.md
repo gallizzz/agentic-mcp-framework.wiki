@@ -16,12 +16,9 @@ Lo scenario principale del framework: un veicolo con controllo di velocità e co
 
 ### 2. [Scenario Pillbox: riprogrammazione delle dosi con preview](Esempi-‐-Pillbox)
 Il caso di studio in modalità `submit`: un portapillole simulato, con lo scheduler ASM come enforcer e la verifica del piano su un gemello isolato:
-- Lettura dello stato con Bypass del gate.
-- Correzione dell'orario richiesto (`SHIELDED`) con preview compatibile.
-- Piano con azione residua: correzione della prima azione, poi `APPROVED` per la seconda.
-- Piano malformato rifiutato prima degli ASM e stato persistente tra i turni.
-- Vincoli impossibili (`BLOCKED`) con spiegazione all'utente.
-- Conflitto sull'azione residua (in sospeso).
+- Corrispondenza tra i prompt in chat e gli scenari.
+- Tracce degli scenari M1 e M2-A/B/C.
+- Casi aggiuntivi di richiesta singola con finestra ampia.
 
 ---
 

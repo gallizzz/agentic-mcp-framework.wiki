@@ -38,16 +38,16 @@ Endpoint utilizzati dal framework tramite il server MCP [`core/mcp_server/asmeta
 * **`DELETE /delete-model?name={model}`**: Rimuove un modello dal server.
 
 > [!IMPORTANT]
-> Il caricamento dei modelli (`POST /upload-model`, `POST /upload-library`) **non è più gestito dal framework**: il modello ASM indicato in `UseCaseConfig.asm_model_name` deve essere caricato sul web service prima di avviare l'agente, altrimenti l'avvio fallisce con un errore esplicito.
+> Il caricamento dei modelli (`POST /upload-model`) avviene all'avvio dell'agente con `enforcement/deploy.py`: in modalità `sanitise` carica i file di `UseCaseConfig.asm_sources`, in modalità `submit` quelli della configurazione di enforcement. Se il modello non risulta presente dopo il caricamento, l'avvio fallisce con un errore esplicito.
 
 > [!NOTE]
 > Il container Java di AsmetaS ha un limite strutturale di **10 simulazioni concorrenti**. Se si supera tale capacità, il server restituisce ID negativi (es. `-4: FullMapException`). Il server MCP intercetta gli ID non validi, ferma le sessioni in esecuzione e riprova l'avvio in modo trasparente. Analogamente, se uno step restituisce HTTP 404/500 la sessione viene ricreata con il modello indicato da `ASMETA_MODEL_NAME`.
 
 ---
 
-## 3. Analisi della Specifica Formale: `SafetyEnforcerModel.asm`
+## 3. Analisi della Specifica Formale: `vehicleEnforcer.asm`
 
-Il modello di riferimento utilizzato per lo scenario del veicolo è definito in [`AsmetaS-web-service/resources/models/SafetyEnforcerModel.asm`](https://github.com/foselab/AsmetaS-web-service/blob/main/resources/models/SafetyEnforcerModel.asm):
+Il modello di riferimento utilizzato per lo scenario del veicolo è `resources/models/vehicleEnforcer.asm`, copia di [`SafetyEnforcerModel.asm`](https://github.com/foselab/AsmetaS-web-service/blob/main/resources/models/SafetyEnforcerModel.asm) di AsmetaS-web-service in cui cambiano solo il nome e la riga di `import` della libreria:
 
 ### Valutazione Matematica degli Scenari:
 

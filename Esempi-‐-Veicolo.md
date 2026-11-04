@@ -1,15 +1,15 @@
 # Esempi di Esecuzione: Scenario Veicolo
 
-Questa pagina raccoglie i log e le tracce reali di esecuzione dell'agente integrato con il server AsmetaS e il modello di guida autonoma [`SafetyEnforcerModel.asm`](Formal-Verification-con-AsmetaS).
+Questa pagina raccoglie i log e le tracce reali di esecuzione dell'agente integrato con il server AsmetaS e il modello di guida autonoma [`vehicleEnforcer.asm`](Formal-Verification-con-AsmetaS).
 
 ---
 
 ## 1. Inizializzazione
 
-All'avvio dell'agente (`USE_CASE=vehicle`), il framework carica il caso di studio da `use_cases/vehicle/config.py`, avvia i server MCP, verifica con `list_models` che `SafetyEnforcerModel.asm` sia già caricato su AsmetaS e avvia la sessione formale:
+All'avvio dell'agente (`USE_CASE=vehicle`), il framework carica il caso di studio da `use_cases/vehicle/config.py`, avvia i server MCP, carica `vehicleEnforcer.asm` su AsmetaS, verifica con `list_models` che sia presente e avvia la sessione formale:
 
 > [!NOTE]
-> Lo screenshot risale alla versione con Agent Card A2A, poi rimosse: la sequenza attuale non effettua più l'handshake contrattuale né il caricamento del modello.
+> Lo screenshot risale alla versione con Agent Card A2A, poi rimosse: la sequenza attuale non effettua più l'handshake contrattuale e carica il modello da `resources/`.
 
 <img width="1220" height="415" alt="immagine" src="https://github.com/user-attachments/assets/ecf55f56-3bfc-4149-ba85-b79d7eba3051" />
 

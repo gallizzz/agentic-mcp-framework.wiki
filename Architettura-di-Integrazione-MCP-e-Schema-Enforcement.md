@@ -59,10 +59,12 @@ MCP agisce come protocollo standardizzato di comunicazione **Agent-to-Tool** (Or
 
 ## 3. Flusso di Esecuzione
 
+Questo flusso descrive la modalità `sanitise`. La modalità `submit` è descritta in [Preview-Based Runtime Enforcement](Preview-Based-Runtime-Enforcement).
+
 1. **Inizializzazione e Discovery MCP** (`setup_mcp_and_enforcer_session`):
    - l'host avvia i due server MCP come processi figli e ne scopre i tool;
-   - verifica la presenza dei tool essenziali `sanitise_action` e `start_enforcer`;
-   - tramite `list_models` controlla che il modello ASM sia **già caricato** sul web service AsmetaS (il framework non carica più modelli: se manca, l'avvio fallisce);
+   - verifica la presenza dei tool essenziali `sanitise_action`, `start_enforcer` e `list_models`;
+   - carica i file di `asm_sources` sul web service AsmetaS e, tramite `list_models`, controlla che il modello ASM sia presente (se manca, l'avvio fallisce);
    - avvia la sessione formale con `start_enforcer`; all'uscita la chiude con `stop_enforcer`.
 2. **Intercettazione e Sanitizzazione a Runtime**:
    - L'LLM nel `PlannerNode` propone un'azione candidata (*tool call*).
