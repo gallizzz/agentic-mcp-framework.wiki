@@ -38,12 +38,6 @@ Endpoint utilizzati:
 * **`GET /running-models`**: elenca le sessioni attive (decide se il servizio è libero).
 * **`DELETE /stop-model?id={id}`**: termina la sessione liberando lo slot.
 
-> [!IMPORTANT]
-> Il caricamento dei modelli (`POST /upload-model`) avviene all'avvio del server MCP del caso di studio con `enforcement/deploy.py`, sui file elencati nella sezione `asmeta` di `enforcement.json`. A servizio libero carica tutto sostituendo i file omonimi; con sessioni attive carica solo i file mancanti. Se il servizio non conserva un file dopo il caricamento, l'avvio fallisce con un errore esplicito.
-
-> [!NOTE]
-> Il container Java ha un limite strutturale di **10 simulazioni concorrenti**; oltre, restituisce ID negativi (es. `-4: FullMapException`). Il framework usa poche sessioni per volta (live, enforcer, `configurationMgr`, più gemello e coordinatore durante un preview), che chiude subito dopo l'uso. Un errore o un timeout di `PUT /step` non viene ritentato: il gateway passa a `recovery_required` (vedi [Preview-Based Runtime Enforcement](Preview-Based-Runtime-Enforcement)).
-
 ---
 
 ## 3. Analisi della Specifica Formale: i Modelli del Pillbox

@@ -1,4 +1,4 @@
-# Architettura & Framework
+# Architettura
 
 Questa pagina descrive l'architettura logica e software di **agentic-mcp-framework**: come l'orchestrazione a stati di **LangGraph** si integra con il **Model Context Protocol (MCP)** e con la verifica formale deterministica a runtime basata su **AsmetaS**.
 

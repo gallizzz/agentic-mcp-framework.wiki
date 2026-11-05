@@ -1,7 +1,7 @@
 # Preview-Based Runtime Enforcement
 
 > [!NOTE]
-> **Stato: implementato** e unico flusso del progetto (architettura PGA, già in `master`), caso di studio `use_cases/pillbox/`. La ricerca della correzione è deterministica (commit `29d27c8`) e la lentezza su finestre ampie risulta risolta (vedi sezione 8).
+> **Stato: implementato** e unico flusso del progetto (architettura PGA, già in `master`), caso di studio `use_cases/pillbox/`. La ricerca della correzione è deterministica (commit `29d27c8`) e la lentezza su finestre ampie risulta risolta (vedi sezione 4).
 
 Il componente estende il Formal Gate con una verifica **controfattuale**. Quando l'enforcer corregge un'azione dell'agente, la correzione e il resto del piano vengono simulati su un **gemello isolato** del sistema. La correzione viene eseguita sul sistema reale solo se:
 - l'esito della simulazione è `COMPATIBLE`;
