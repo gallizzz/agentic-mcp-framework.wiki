@@ -79,11 +79,11 @@ Il server è sottile: `enforcement/mcp_facade.py` espone tre tool generici, ugua
 
 | Tool | Parametri | Read-only | Descrizione |
 | :--- | :--- | :---: | :--- |
-| `get_system_state` | Nessuno | ✅ (`readOnlyHint`) | Stato e versione correnti del sistema gestito. |
+| `get_system_state` | Nessuno | ✅ (`readOnlyHint`) | Stato e versione correnti del sistema gestito, letti dal modello ASM live. Il contenuto è il `summary` del binding del caso di studio (per il pillbox: versione, `medication`, orari, ultimi comandi). |
 | `get_plan_status` | `request_id: str` | ✅ (`readOnlyHint`) | Esito di un piano già inviato, senza rieseguirlo. |
 | `submit_plan` | `submission: Plan` | ❌ | Unico tool attuativo. Verifica il piano con gli ASM, esegue al massimo la **prima** azione (originale o corretta) e restituisce la decisione. |
 
-`Plan` è `{request_id, expected_version, actions[], goals?}`; ogni azione è `{kind, parameters}`. Le azioni successive alla prima servono a verificare il piano: per eseguirle l'agente rilegge lo stato e le reinvia con la nuova versione. Il nome del parametro `submission` e quelli dei tool sono fissati in `enforcement/contracts.py` (`SUBMIT_TOOL`, `SUBMIT_ARGUMENT`, `STATE_TOOL`).
+`Plan` è `{request_id, expected_version, actions[], goals?}`; ogni azione è `{kind, parameters}`. La descrizione di `submit_plan` è composta: la parte comune (campi del piano, regola «si applica solo la prima azione») è del framework, la parte di dominio (azioni ammesse, parametri, `goals`) la fornisce `ModelBinding.plan_description()`. Quando una decisione ha un motivo, il risultato include `reason_explanation`, preso da `ModelBinding.reason_glossary()`. Le azioni successive alla prima servono a verificare il piano: per eseguirle l'agente rilegge lo stato e le reinvia con la nuova versione. Il nome del parametro `submission` e quelli dei tool sono fissati in `enforcement/contracts.py` (`SUBMIT_TOOL`, `SUBMIT_ARGUMENT`, `STATE_TOOL`).
 
 Il tool di lettura è l'unico a saltare il Formal Gate: il gate lo riconosce dall'annotazione MCP `readOnlyHint=True`.
 

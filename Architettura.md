@@ -118,7 +118,7 @@ Tutto ciò che il motore deve sapere su un dominio è racchiuso in una dataclass
 | :--- | :--- | :--- |
 | `mcp_server_command` | Comando stdio del server MCP del caso di studio. | `python use_cases/pillbox/mcp_server.py` |
 | `max_steps_per_turn` | Limite di passi del Planner per turno (almeno 1). | `6` (default `3`) |
-| `planner_hints` | Istruzioni di dominio aggiunte al prompt del Planner. | traduzione farmaci, orari in minuti, campi di `submission`, glossario dei motivi |
+| `planner_hints` | Istruzioni di dominio aggiunte al prompt del Planner. | cosa rappresenta il sistema, formato degli orari verso l'utente (il resto arriva dal binding) |
 
 La logica di verifica non compare qui: modelli, finestre cliniche e gap minimi stanno in `enforcement.json` e negli ASM.
 
@@ -152,7 +152,7 @@ flowchart LR
 
 ### 3.1 `PlannerNode` [`core/planner_node.py`]
 * **Responsabilità**: interagisce con l'operatore, mantiene il contesto e formula l'azione candidata con tool-calling nativo.
-* **Prompt di sistema**: generato da `build_default_system_prompt(tools, hints)`, senza riferimenti a un dominio. Include i tool scoperti dal server MCP, la semantica dei marker del Formal Gate (unica fonte da cui l'LLM deduce l'esito della verifica), il vincolo di una sola tool call per risposta e le istruzioni di dominio di `planner_hints`. Si può sostituire con la variabile d'ambiente `SYSTEM_PROMPT`.
+* **Prompt di sistema**: generato da `build_default_system_prompt(tools, hints)`, senza riferimenti a un dominio. Include i tool scoperti dal server MCP, la semantica dei marker del Formal Gate (unica fonte da cui l'LLM deduce l'esito della verifica), la regola di spiegare i motivi usando solo `reason_explanation`, il vincolo di una sola tool call per risposta e le istruzioni di `planner_hints`. Le azioni ammesse e il significato dei motivi non sono nel prompt: arrivano dalla descrizione di `submit_plan` e dal risultato del server, forniti dal binding. Il prompt e le descrizioni sono in inglese. Si può sostituire con la variabile d'ambiente `SYSTEM_PROMPT`.
 * **Limite di passi**: raggiunto `max_steps_per_turn`, l'LLM può solo produrre la risposta finale (`tool_choice="none"`). Se restituisce comunque una tool call o una risposta vuota, la chiamata non viene eseguita e l'utente riceve un avviso fisso.
 * **Routing**: `planner_router` invia al `formal_gate` se l'ultimo messaggio contiene una `tool_call`, il limite non è superato e `final_answer_only` è falso; altrimenti termina il turno.
 

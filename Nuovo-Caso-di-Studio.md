@@ -52,10 +52,22 @@ La sezione `asmeta` elenca cartelle e file da caricare (percorsi relativi al fil
 ### Passo 3: Implementare il `ModelBinding`
 `use_cases/<nome>/binding.py` implementa il protocollo `ModelBinding` di `enforcement/contracts.py`: **traduce** i dati applicativi da e verso gli I/O degli ASM, senza decidere la sicurezza. Espone i nomi dei modelli (`device_model`, `enforcer_model`, `coordinator_model`, `setup_models`) e i metodi per:
 * validare il piano (`validate_plan`), leggere versione e riepilogo dello stato (`version`, `summary`);
+* **descrivere il dominio al Planner** (`plan_description`, `reason_glossary`), vedi sotto;
 * costruire gli input dell'enforcer, del comando e del preview (`enforcer_inputs`, `command_inputs`, `action_inputs`, `preview_inputs`);
 * leggere le uscite (`enforcer_output`, `preview_output`) e riconoscere l'esito del commit (`commit_applied`, `commit_rejected`, `same_target`).
 
 Nessun nome di modello, farmaco, intervallo o scomparto appartiene al core: tutto ciò che è di dominio vive nel binding, in `enforcement.json` e negli ASM.
+
+#### Cosa il binding dice al Planner
+Il Planner scopre il sistema solo dai tool MCP. Il framework non ha un prompt per il dominio: compone le descrizioni dai pezzi che il binding fornisce, e il protocollo li rende **obbligatori**, così chi crea un caso di studio sa cosa deve scrivere.
+
+| Metodo del binding | Cosa restituisce | Dove arriva al Planner |
+| :--- | :--- | :--- |
+| `plan_description()` | Le azioni ammesse (`kind` e `parameters`), le unità di misura e il significato di `goals`, con un esempio. | Si aggiunge alla descrizione del tool `submit_plan`. I campi comuni del piano (`request_id`, `expected_version`, `actions`) li descrive già il framework. |
+| `reason_glossary()` | Un dizionario codice → spiegazione, per ogni motivo che l'enforcer può restituire. La voce può dire anche cosa fare dopo (es. rileggere lo stato). | Il gateway aggiunge al risultato di ogni decisione il campo `reason_explanation`, preso dalla voce del motivo restituito. Se il codice non è nel glossario, il campo manca. |
+| `summary(state)` | Il riepilogo dello stato: versione, e le informazioni che il Planner deve conoscere (nomi, orari, ultimi comandi). | È il risultato di `get_system_state`. |
+
+`summary` è il posto giusto per le **corrispondenze di dominio** che il Planner deve conoscere (per il pillbox: quale farmaco è in quale scomparto, campo `medication`). Leggile dallo stato degli ASM, così non si duplicano e non si disallineano dal modello.
 
 ### Passo 4: `mcp_server.py` e `config.py`
 
@@ -87,7 +99,21 @@ USE_CASE = UseCaseConfig(
 )
 ```
 
-`planner_hints` accoglie le istruzioni che il Planner non può dedurre dai tool: traduzione dei nomi dell'utente in identificativi del sistema, unità di misura, campi ammessi di `submission`, significato dei motivi restituiti dall'enforcer. Per il pillbox sono nate dalle prove con Gemini, che tendeva a riusare i goal, inventare motivi o aggiungere campi.
+#### Cosa va nel prompt e cosa no
+Un prompt lungo è un segnale che il dominio non è stato descritto dove nasce. Prima di scrivere in `planner_hints` controlla se l'informazione ha un posto migliore:
+
+| Informazione | Dove va |
+| :--- | :--- |
+| Forma di `submit_plan`, azioni ammesse, parametri, unità, significato di `goals` | `plan_description()` del binding |
+| Significato dei motivi dell'enforcer e cosa fare dopo ciascuno | `reason_glossary()` del binding |
+| Corrispondenze tra i nomi dell'utente e gli identificativi del sistema (es. farmaco → scomparto) | `summary()` del binding, lette dallo stato degli ASM |
+| Regole di comportamento valide per ogni dominio (leggi lo stato prima di agire, non inventare limiti, spiega i motivi usando solo `reason_explanation`) | già nel prompt di base di `core/` |
+| Parametri numerici del dominio (finestre, gap minimi) | `enforcement.json` e ASM: il Planner non li conosce e **non deve** inventarli |
+| Il resto: cosa rappresenta il sistema, come parlare all'utente, conversioni di formato | `planner_hints` |
+
+Per il pillbox `planner_hints` si riduce a quattro punti: cosa rappresenta il sistema, come parlare all'utente (farmaci e orari HH:MM), la conversione dei minuti e la regola di copiare gli orari da `schedule_hhmm`.
+
+**Lingua:** prompt, descrizioni dei tool, `planner_hints`, `plan_description()` e glossario sono scritti in **inglese**. Il prompt di base dice al Planner di rispondere nella lingua dell'utente.
 
 ### Passo 5: Selezionare il Caso di Studio nel `.env`
 
@@ -95,7 +121,7 @@ USE_CASE = UseCaseConfig(
 USE_CASE=<nome>
 ```
 
-Il `FormalGateNode` e il `PlannerNode` si adattano **automaticamente**: il prompt di sistema è generato a partire dai tool scoperti e le istruzioni di dominio arrivano da `UseCaseConfig`. Se `USE_CASE` manca o il caso è incompleto, l'avvio si blocca elencando i casi disponibili.
+Il `FormalGateNode` e il `PlannerNode` si adattano **automaticamente**: il prompt di sistema è generato a partire dai tool scoperti (le cui descrizioni contengono `plan_description()`), e le istruzioni residue arrivano da `UseCaseConfig`. Se `USE_CASE` manca o il caso è incompleto, l'avvio si blocca elencando i casi disponibili.
 
 ### Provare il caso senza LLM
 
