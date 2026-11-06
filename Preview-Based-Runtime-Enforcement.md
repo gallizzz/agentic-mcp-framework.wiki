@@ -15,14 +15,14 @@ In tutti gli altri casi l'agente deve ripianificare.
 
 ## 1. Esiti e Corrispondenza nel Grafo
 
-Il server MCP risponde con una decisione dello scheduler, che il Formal Gate traduce in un verdetto (`DECISION_VERDICTS` in `enforcement/contracts.py`):
+Il server MCP risponde con una decisione dello scheduler, che il Formal Gate usa così com'è come verdetto (`FINAL_DECISIONS` in `enforcement/contracts.py`):
 
-| Scheduler | Formal Gate | Cosa succede |
-| :--- | :--- | :--- |
-| `ALLOW` | `APPROVED` | azione eseguita così com'è; il Planner prosegue |
-| `REPLACE` | `SHIELDED` | eseguita la versione corretta (es. 17:30 → 17:00); il Planner prosegue |
-| `REPLAN` | `REPLAN` | nulla eseguito; il Planner riceve il motivo e ripianifica |
-| `BLOCK` | `BLOCKED` | nulla eseguito; il Planner può solo spiegare all'utente, senza tool |
+| Decisione | Cosa succede |
+| :--- | :--- |
+| `ALLOW` | azione eseguita così com'è; il Planner prosegue |
+| `REPLACE` | eseguita la versione corretta (es. 17:30 → 17:00); il Planner prosegue |
+| `REPLAN` | nulla eseguito; il Planner riceve il motivo e ripianifica |
+| `BLOCK` | nulla eseguito; il Planner può solo spiegare all'utente, senza tool |
 
 Ruoli dei componenti:
 

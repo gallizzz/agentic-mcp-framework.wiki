@@ -150,7 +150,7 @@ L'agente mantiene **una sola sessione MCP persistente** con il server per tutta 
    - il Planner propone una tool call;
    - se il tool è read-only il Formal Gate lo esegue direttamente (`BYPASS`); se è `submit_plan` assegna un `request_id` nuovo e lo invia al server; qualsiasi altro tool termina il turno con `ERROR`.
 3. **Verifica ed esecuzione nel server**: il gateway interroga lo scheduler ASM, simula l'eventuale correzione su un gemello, esegue il comando sul live e verifica l'ACK (vedi [Preview-Based Runtime Enforcement](Preview-Based-Runtime-Enforcement)).
-4. **Ritorno al Planner**: la decisione diventa un verdetto del gate (`ALLOW` → `APPROVED`, `REPLACE` → `SHIELDED`, `REPLAN`, `BLOCK` → `BLOCKED`) e un `ToolMessage` con il motivo e le azioni ancora da eseguire.
+4. **Ritorno al Planner**: la decisione (`ALLOW`, `REPLACE`, `REPLAN`, `BLOCK`) diventa così com'è il verdetto del gate e un `ToolMessage` con il motivo e le azioni ancora da eseguire.
 
 
 ---
@@ -181,7 +181,7 @@ Gli esiti operativi del server hanno questi `status`:
 
 | Status | Significato | Verdetto del gate |
 | :--- | :--- | :--- |
-| `completed` | Il gateway ha una decisione (`ALLOW`, `REPLACE`, `REPLAN`, `BLOCK`). | secondo la mappa delle decisioni |
+| `completed` | Il gateway ha una decisione (`ALLOW`, `REPLACE`, `REPLAN`, `BLOCK`). | la decisione diventa il verdetto (vedi `FINAL_DECISIONS`) |
 | `invalid_request` | Piano rifiutato da schema o binding. | `REPLAN` |
 | `recovery_required` | Incoerenza o errore di AsmetaS: il gateway rifiuta ogni scrittura fino al riavvio. | `ERROR`, fine turno |
 

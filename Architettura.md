@@ -98,7 +98,7 @@ resources/
   - i modelli formali ASM (`.asm`), che stanno in `resources/`;
   - logica di dominio: il Planner scopre i tool via introspection MCP, il Formal Gate riconosce i tool di sola lettura dall'annotazione `readOnlyHint` e ogni parametro di dominio arriva da `UseCaseConfig`;
   - il motore di verifica: le decisioni arrivano dal server MCP del caso di studio.
-* **Dipendenza da `enforcement/`:** il core importa solo `enforcement/contracts.py`, per il contratto con il server (nomi dei tool, mappa delle decisioni, URL predefinito di AsmetaS). Il resto dell'enforcement gira nel processo del server.
+* **Dipendenza da `enforcement/`:** il core importa solo `enforcement/contracts.py`, per il contratto con il server (nomi dei tool, decisioni finali, URL predefinito di AsmetaS). Il resto dell'enforcement gira nel processo del server.
 
 ### 2.2 `use_cases/<nome>/`: casi di studio
 Ogni caso collega il motore a un dominio concreto. Contiene obbligatoriamente:
@@ -134,7 +134,7 @@ Applicazione Java (JRE 17+, Spring Boot) di [foselab/AsmetaS-web-service](https:
 
 Lo `StateGraph` è tipizzato da `AgentState` [`core/agent_state.py`]:
 * `messages`: la conversazione;
-* `guard_verdict`: `APPROVED`, `SHIELDED`, `REPLAN`, `BLOCKED`, `BYPASS` oppure `ERROR`;
+* `guard_verdict`: la decisione dell'enforcer così com'è (`ALLOW`, `REPLACE`, `REPLAN`, `BLOCK`) oppure un esito proprio del gate (`BYPASS`, `ERROR`);
 * `guard_feedback`: il motivo del verdetto;
 * `planner_steps`: contatore dei passi del turno;
 * `final_answer_only`: impostato dal gate, il Planner può solo rispondere.
@@ -145,8 +145,8 @@ flowchart LR
     Planner -->|tool proposto| Gate[Formal Gate]
     Planner -->|risposta| End([Fine turno])
     Gate -->|BYPASS: lettura eseguita| Planner
-    Gate -->|APPROVED / SHIELDED / REPLAN| Planner
-    Gate -->|BLOCKED: solo risposta| Planner
+    Gate -->|ALLOW / REPLACE / REPLAN| Planner
+    Gate -->|BLOCK: solo risposta| Planner
     Gate -->|ERROR| End
 ```
 
@@ -157,7 +157,7 @@ flowchart LR
 * **Routing**: `planner_router` invia al `formal_gate` se l'ultimo messaggio contiene una `tool_call`, il limite non è superato e `final_answer_only` è falso; altrimenti termina il turno.
 
 ### 3.2 `FormalGateNode` [`core/formal_gate_node.py`]
-* **Responsabilità**: è l'unico punto di passaggio delle azioni dell'agente. Non decide la sicurezza, che spetta agli ASM, ma applica le regole fail-closed e traduce le decisioni del server in verdetti.
+* **Responsabilità**: è l'unico punto di passaggio delle azioni dell'agente. Non decide la sicurezza, che spetta agli ASM, ma applica le regole fail-closed e usa la decisione del server come verdetto, aggiungendo le istruzioni per il Planner.
 * **Fail-closed**: ogni tool call passa dal gate, e solo due categorie di tool hanno una via aperta:
   - i tool con annotazione MCP `readOnlyHint` vengono eseguiti direttamente (verdetto `BYPASS`);
   - `submit_plan` va al server MCP, che verifica ed esegue.
@@ -165,22 +165,22 @@ flowchart LR
   Qualsiasi altro tool termina il turno con `ERROR`.
 * **`request_id` assegnato dal gate**: un identificativo nuovo a ogni invio, l'LLM non lo sceglie mai.
 * **Una sola azione per risposta**: se l'LLM propone più tool call nello stesso messaggio, viene valutata solo la prima; le altre ricevono un `ToolMessage` di errore.
-* **Mappa delle decisioni** (`DECISION_VERDICTS` in `enforcement/contracts.py`):
+* **Decisioni finali** (`FINAL_DECISIONS` in `enforcement/contracts.py`): il gate usa la decisione del server come verdetto, senza tradurla. Il messaggio per il Planner inizia con `[FORMAL GATE: <decisione>]`.
 
-| Decisione del server | Verdetto del gate | Cosa succede |
-| :--- | :--- | :--- |
-| `ALLOW` | `APPROVED` | Azione eseguita come proposta; il Planner prosegue. |
-| `REPLACE` | `SHIELDED` | Eseguita la versione corretta dall'enforcer (shielding); il Planner prosegue. |
-| `REPLAN` | `REPLAN` | Nulla eseguito; il Planner riceve il motivo e ripianifica. |
-| `BLOCK` | `BLOCKED` | Nulla eseguito; il Planner può solo spiegare all'utente (`final_answer_only`). |
+| Decisione (= verdetto) | Cosa succede |
+| :--- | :--- |
+| `ALLOW` | Azione eseguita come proposta; il Planner prosegue. |
+| `REPLACE` | Eseguita la versione corretta dall'enforcer (shielding, marker `[FORMAL GATE: REPLACE - SHIELDING APPLIED]`); il Planner prosegue. |
+| `REPLAN` | Nulla eseguito; il Planner riceve il motivo e ripianifica. |
+| `BLOCK` | Nulla eseguito; il Planner può solo spiegare all'utente (`final_answer_only`). |
 
 * **Altri esiti**:
   - piano rifiutato prima degli ASM (`invalid_request`, per schema o binding) → `REPLAN`;
-  - `recovery_required`, decisione non mappata o errore di trasporto → `ERROR`, fine turno, nessuna azione di ripiego. Il messaggio indica se il comando è stato applicato, non applicato o sconosciuto.
-* **Azioni rimanenti**: dopo `APPROVED` o `SHIELDED` il gate elenca al Planner le azioni del piano ancora da eseguire. Viene eseguita al massimo la prima azione di ogni invio; le altre vanno reinviate una alla volta nello stesso turno.
+  - `recovery_required`, decisione fuori da `FINAL_DECISIONS` o errore di trasporto → `ERROR`, fine turno, nessuna azione di ripiego. Il messaggio indica se il comando è stato applicato, non applicato o sconosciuto.
+* **Azioni rimanenti**: dopo `ALLOW` o `REPLACE` il gate elenca al Planner le azioni del piano ancora da eseguire. Viene eseguita al massimo la prima azione di ogni invio; le altre vanno reinviate una alla volta nello stesso turno.
 
 ### 3.3 Routing dopo il Gate [`core/agent_graph.py`]
-`gate_router` rimanda sempre al `planner` per `BYPASS`, `APPROVED`, `SHIELDED`, `REPLAN` e `BLOCKED`; dopo `BLOCKED` il Planner può solo rispondere. `ERROR` termina il turno su `END`.
+`gate_router` rimanda sempre al `planner` per `BYPASS`, `ALLOW`, `REPLACE`, `REPLAN` e `BLOCK`; dopo `BLOCK` il Planner può solo rispondere. `ERROR` termina il turno su `END`.
 
 ---
 
@@ -215,13 +215,13 @@ sequenceDiagram
         Server->>Server: enforcer ASM, preview, commit sul live, ACK
         alt ALLOW / REPLACE
             Server-->>Gate: azione eseguita (originale o corretta)
-            Gate-->>Planner: APPROVED / SHIELDED con esito e azioni rimanenti
+            Gate-->>Planner: ALLOW / REPLACE con esito e azioni rimanenti
         else REPLAN o piano rifiutato prima degli ASM
             Server-->>Gate: nessuna modifica, motivo
             Gate-->>Planner: feedback per ripianificare
         else BLOCK
             Server-->>Gate: nessuna modifica, motivo
-            Gate-->>Planner: BLOCKED, solo risposta finale
+            Gate-->>Planner: BLOCK, solo risposta finale
         else errore operativo
             Gate-->>Utente: ERROR con l'esito del comando, fine turno
         end
@@ -237,9 +237,9 @@ Corrispondenza con le fasi del layer agentico del documento guida:
 | `load_context` | Planner + `get_system_state` | lettura dello stato, bypass del gate (`readOnlyHint`) |
 | `plan` | Planner (Gemini) | costruisce `submit_plan` con `expected_version`, azioni e goal |
 | `submit` | Formal Gate | assegna un `request_id` nuovo e chiama `submit_plan` sulla sessione persistente |
-| `route` | router del gate | mappa la decisione con `DECISION_VERDICTS` |
-| `advance` / `replan` | Planner | dopo `APPROVED`/`SHIELDED` rilegge lo stato e invia l'azione successiva; dopo `REPLAN` ripianifica con il motivo; al massimo `max_steps_per_turn` (6) passi per turno |
-| `respond` | Planner | risposta finale; dopo `BLOCKED` è l'unica cosa ammessa (`final_answer_only`) |
+| `route` | router del gate | usa la decisione come verdetto se è in `FINAL_DECISIONS`, altrimenti `ERROR` |
+| `advance` / `replan` | Planner | dopo `ALLOW`/`REPLACE` rilegge lo stato e invia l'azione successiva; dopo `REPLAN` ripianifica con il motivo; al massimo `max_steps_per_turn` (6) passi per turno |
+| `respond` | Planner | risposta finale; dopo `BLOCK` è l'unica cosa ammessa (`final_answer_only`) |
 
 ---
 
@@ -247,7 +247,7 @@ Corrispondenza con le fasi del layer agentico del documento guida:
 
 La formattazione terminale è isolata in [`core/cli_formatter.py`]:
 * **Incapsulamento di Rich**: stile, colori, pannelli, tabelle, markdown e spinner risiedono in questo modulo.
-* **Rendering dello step**: `print_step_update(step_data)` mostra in tempo reale le proposte del Planner e i verdetti del gate (`APPROVED` e `SHIELDED` evidenziati, `ERROR` in rosso, `BYPASS` in grigio).
+* **Rendering dello step**: `print_step_update(step_data)` mostra in tempo reale le proposte del Planner e i verdetti del gate (`ALLOW` in verde, `REPLACE` e `REPLAN` in giallo, `BLOCK` ed `ERROR` in rosso, `BYPASS` in grigio).
 * **Input**: un testo incollato resta un unico messaggio fino a Invio.
 * **Astrazione del testo**: `extract_text_content()` estrae il testo escludendo firme o metadati interni dei provider LLM.
 
