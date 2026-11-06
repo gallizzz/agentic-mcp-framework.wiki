@@ -162,7 +162,7 @@ l'orario è stato modificato e impostato alle 06:10.
 ```
 
 * **Primo invio respinto prima degli ASM:** il Planner ha inviato `goals: None`, che lo schema Pydantic (`goals: dict`) rifiuta. Il server risponde `invalid_request` e il gate lo trasforma in `REPLAN`: nulla raggiunge gli ASM e il Planner riceve il motivo.
-* **Secondo invio:** senza `goals` (l'utente non ha dato disponibilità né scadenza, come prescrive `PLANNER_HINTS`) lo scheduler corregge 480 → 370 e il comando viene eseguito e confermato.
+* **Secondo invio:** senza `goals` (l'utente non ha dato disponibilità né scadenza, come prescrive `plan_description()`) lo scheduler corregge 480 → 370 e il comando viene eseguito e confermato.
 * **Perché 370:** 480 dista solo 250 minuti dalla dose di sumatriptan delle 12:10 (730), mentre tra farmaci diversi servono almeno 360 minuti. Dopo la dose delle 12:10 non c'è spazio prima di quella delle 19:00 (1140), quindi l'orario ammissibile più vicino a 480 è 370 (730 − 370 = 360).
 
 ---

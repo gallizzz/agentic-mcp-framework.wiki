@@ -95,7 +95,8 @@ USE_CASE_DIR = Path(__file__).resolve().parent
 USE_CASE = UseCaseConfig(
     mcp_server_command=[sys.executable, str(USE_CASE_DIR / "mcp_server.py")],
     max_steps_per_turn=6,
-    planner_hints="...",   # istruzioni di dominio per il Planner
+    # istruzioni di dominio per il Planner, in un file Markdown accanto a config.py
+    planner_hints=(USE_CASE_DIR / "planner_hints.md").read_text(encoding="utf-8"),
 )
 ```
 
@@ -107,7 +108,7 @@ Un prompt lungo è un segnale che il dominio non è stato descritto dove nasce. 
 | Forma di `submit_plan`, azioni ammesse, parametri, unità, significato di `goals` | `plan_description()` del binding |
 | Significato dei motivi dell'enforcer e cosa fare dopo ciascuno | `reason_glossary()` del binding |
 | Corrispondenze tra i nomi dell'utente e gli identificativi del sistema (es. farmaco → scomparto) | `summary()` del binding, lette dallo stato degli ASM |
-| Regole di comportamento valide per ogni dominio (leggi lo stato prima di agire, non inventare limiti, spiega i motivi usando solo `reason_explanation`) | già nel prompt di base di `core/` |
+| Regole di comportamento valide per ogni dominio (leggi lo stato prima di agire, non inventare limiti, spiega i motivi usando solo `reason_explanation`) | già nel prompt di base, `core/planner_prompt.md` |
 | Parametri numerici del dominio (finestre, gap minimi) | `enforcement.json` e ASM: il Planner non li conosce e **non deve** inventarli |
 | Il resto: cosa rappresenta il sistema, come parlare all'utente, conversioni di formato | `planner_hints` |
 
@@ -121,7 +122,7 @@ Per il pillbox `planner_hints` si riduce a quattro punti: cosa rappresenta il si
 USE_CASE=<nome>
 ```
 
-Il `FormalGateNode` e il `PlannerNode` si adattano **automaticamente**: il prompt di sistema è generato a partire dai tool scoperti (le cui descrizioni contengono `plan_description()`), e le istruzioni residue arrivano da `UseCaseConfig`. Se `USE_CASE` manca o il caso è incompleto, l'avvio si blocca elencando i casi disponibili.
+Il `FormalGateNode` e il `PlannerNode` si adattano **automaticamente**: il Planner riceve i tool scoperti sul server tramite function calling (la descrizione di `submit_plan` contiene `plan_description()`), e al prompt di base si accodano i `planner_hints` di `UseCaseConfig`. Se `USE_CASE` manca o il caso è incompleto, l'avvio si blocca elencando i casi disponibili.
 
 ### Provare il caso senza LLM
 
