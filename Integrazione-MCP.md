@@ -171,11 +171,17 @@ class Plan(BaseModel):
     expected_version: int = Field(ge=0)
     actions: list[Action] = Field(min_length=1, max_length=32)
     goals: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("goals", mode="before")
+    @classmethod
+    def _null_goals_are_empty(cls, value: Any) -> Any:
+        return {} if value is None or value == "" else value
 ```
 
 * `extra="forbid"` e `strict=True` rifiutano campi aggiunti dall'LLM e conversioni implicite di tipo.
+* L'unica eccezione è `goals`: `null` e `""` diventano `{}`. L'LLM manda spesso un valore vuoto invece di omettere un campo facoltativo, e tutti e tre significano "nessun vincolo". Senza questa conversione ogni invio del genere veniva rifiutato e costava un passo del turno. Qualsiasi altra stringa resta rifiutata e lo schema mostrato all'LLM non cambia.
 * Dopo lo schema, il `ModelBinding` del caso di studio esegue `validate_plan` (tipo di azione, parametri e valori ammessi).
-* Un piano non conforme restituisce `status: invalid_request` e il gate lo trasforma in `REPLAN`: nulla raggiunge gli ASM e il Planner riceve il motivo.
+* Un piano non conforme restituisce `status: invalid_request` e il gate lo trasforma in `REPLAN`: nulla raggiunge gli ASM e il Planner riceve il motivo, seguito da un'istruzione: correggere solo il formato senza togliere azioni o vincoli, oppure spiegare all'utente che la richiesta non è eseguibile (vedi [Architettura](Architettura), §3.2).
 
 Gli esiti operativi del server hanno questi `status`:
 

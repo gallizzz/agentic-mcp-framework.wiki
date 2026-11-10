@@ -152,7 +152,7 @@ flowchart LR
 
 ### 3.1 `PlannerNode` [`core/planner_node.py`]
 * **Responsabilità**: interagisce con l'operatore, mantiene il contesto e formula l'azione candidata con tool-calling nativo.
-* **Prompt di sistema**: il testo generico, senza riferimenti a un dominio, è in `core/planner_prompt.md`; `PlannerNode` lo legge all'avvio e vi accoda le istruzioni di `planner_hints` (se il file manca l'avvio si blocca). Contiene la semantica dei marker del Formal Gate (unica fonte da cui l'LLM deduce l'esito della verifica), la regola di spiegare i motivi usando solo `reason_explanation`, il vincolo di una sola tool call per risposta e il divieto di approssimare una richiesta non supportata con un'azione dall'effetto diverso. I tool non sono elencati nel prompt: l'LLM ne riceve nomi, descrizioni e schemi tramite function calling (`bind_tools`). Le azioni ammesse e il significato dei motivi arrivano quindi dalla descrizione di `submit_plan` e dal risultato del server, forniti dal binding. Il prompt e le descrizioni sono in inglese.
+* **Prompt di sistema**: il testo generico, senza riferimenti a un dominio, è in `core/planner_prompt.md`; `PlannerNode` lo legge all'avvio e vi accoda le istruzioni di `planner_hints` (se il file manca l'avvio si blocca). È breve (sei regole) perché ciò che il codice garantisce o che il gate scrive nel risultato non viene ripetuto. Contiene la semantica dei marker del Formal Gate (unica fonte da cui l'LLM deduce l'esito della verifica), la regola di inviare tutte le azioni richieste in un solo `submit_plan` con al massimo una tool call per risposta, la regola di spiegare i motivi solo con `reason_explanation` (con parole proprie, senza citarla, senza mostrare all'utente nomi dei verdetti o codici di motivo e senza aggiungere cause) e il divieto di sostituire una richiesta non supportata con un'azione dall'effetto diverso. I tool non sono elencati nel prompt: l'LLM ne riceve nomi, descrizioni e schemi tramite function calling (`bind_tools`). Le azioni ammesse e il significato dei motivi arrivano quindi dalla descrizione di `submit_plan` e dal risultato del server, forniti dal binding. Il prompt e le descrizioni sono in inglese.
 * **Limite di passi**: raggiunto `max_steps_per_turn`, l'LLM può solo produrre la risposta finale (`tool_choice="none"`). Se restituisce comunque una tool call o una risposta vuota, la chiamata non viene eseguita e l'utente riceve un avviso fisso.
 * **Routing**: `planner_router` invia al `formal_gate` se l'ultimo messaggio contiene una `tool_call`, il limite non è superato e `final_answer_only` è falso; altrimenti termina il turno.
 
@@ -172,11 +172,12 @@ flowchart LR
 | `ALLOW` | Azione eseguita come proposta; il Planner prosegue. |
 | `REPLACE` | Eseguita la versione corretta dall'enforcer (shielding, marker `[FORMAL GATE: REPLACE - SHIELDING APPLIED]`); il Planner prosegue. |
 | `REPLAN` | Nulla eseguito; il Planner riceve il motivo e ripianifica. |
-| `BLOCK` | Nulla eseguito; il Planner può solo spiegare all'utente (`final_answer_only`). |
+| `BLOCK` | Nulla eseguito; il Planner può solo spiegare all'utente (`final_answer_only`). Il risultato si chiude con `BLOCK_INSTRUCTION`: spiegare il motivo e cosa l'utente potrebbe cambiare nella richiesta. |
 
 * **Altri esiti**:
-  - piano rifiutato prima degli ASM (`invalid_request`, per schema o binding) → `REPLAN`;
+  - piano rifiutato prima degli ASM (`invalid_request`, per schema o binding) → `REPLAN`. Dopo il motivo il gate aggiunge `REJECTED_PLAN_INSTRUCTION`: se è sbagliato solo il formato, il Planner lo corregge e reinvia lo stesso piano senza togliere azioni o vincoli dell'utente; se la richiesta non è eseguibile, non la modifica e lo spiega all'utente;
   - `recovery_required`, decisione fuori da `FINAL_DECISIONS` o errore di trasporto → `ERROR`, fine turno, nessuna azione di ripiego. Il messaggio indica se il comando è stato applicato, non applicato o sconosciuto.
+* **Testi per il Planner**: i testi fissi (marker e istruzioni) sono costanti in cima al file; quelli con valori da inserire (REPLACE e azioni rimanenti) li costruiscono `_shielding_notice` e `_remaining_actions_notice`. Le istruzioni stanno nel risultato e non nel prompt perché sono l'ultima cosa che l'LLM legge prima di agire o rispondere: dopo un `BLOCK` la risposta finale è generata con i tool disattivati e le regole del solo prompt venivano seguite in modo discontinuo.
 * **Azioni rimanenti**: dopo `ALLOW` o `REPLACE` il gate elenca al Planner le azioni del piano ancora da eseguire. Viene eseguita al massimo la prima azione di ogni invio; le altre vanno reinviate una alla volta nello stesso turno.
 
 ### 3.3 Routing dopo il Gate [`core/agent_graph.py`]
