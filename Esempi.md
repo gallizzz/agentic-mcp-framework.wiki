@@ -239,6 +239,12 @@ of 17:30.
 
 ---
 
+## Sessione multi-turno
+
+Gli esempi sopra partono tutti dallo stato iniziale. Una chat di 9 turni in cui ogni richiesta parte dallo stato lasciato dalla precedente è in [Sessione Multi-Turno](Sessione-Multi-Turno).
+
+---
+
 ## Scenari di sviluppo precedenti
 
 - **Veicolo (rimosso)**: il caso di studio del veicolo (modalità `sanitise`, regola ASM *Keep Right*) è stato rimosso con il commit `036ed0d`. Il pillbox è l'unico caso di studio.

@@ -13,6 +13,7 @@ Documentazione di **agentic-mcp-framework**, l'architettura neuro-simbolica che 
 ### Guide
 * **[Nuovo Caso di Studio](Nuovo-Caso-di-Studio)**: come collegare un nuovo dominio.
 * **[Esempi](Esempi)**: scenari del pillbox, tracce ed esperimenti senza LLM.
+* **[Sessione Multi-Turno](Sessione-Multi-Turno)**: chat di 9 turni sullo stesso stato, con esito e traccia completa.
 
 ### Progetto
 * **[Development Roadmap](Development-Roadmap)**: fasi completate, obiettivi e storia delle scelte.
